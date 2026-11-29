@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Check, MessageCircle, Search, SearchX, Truck, X } from 'lucide-react';
+import { Check, MessageCircle, Search, X } from 'lucide-react';
 import { Order, OrderStatus, WhatsAppReminderDraft } from '../types/sol';
 
 interface OrdersScreenProps {
@@ -56,42 +56,37 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
 
   return (
     <div className="flex flex-col w-full pt-4 pb-28 px-4 space-y-4">
-      {/* Editorial Header */}
-      <div className="pb-3.5 flex items-end justify-between border-b border-[#E7E4DF]">
-        <div>
-          <h1 className="font-serif text-[28px] leading-tight text-on-surface">Orders</h1>
-          <p className="text-[12px] text-secondary mt-0.5">
-            {orders.length} orders scheduled in register
-          </p>
-        </div>
-        <span className="text-[11px] font-semibold text-secondary uppercase tracking-wider">
-          Daily Run
+      {/* Clean Header */}
+      <div className="flex items-baseline justify-between">
+        <h1 className="font-serif text-[26px] leading-tight text-[#0F2942]">Orders</h1>
+        <span className="text-[12px] text-[#64748B] tabular-nums">
+          {remainingDeliveries.length} open · ₹{remainingUnpaid} due
         </span>
       </div>
 
       {/* Search Bar */}
       <div className="relative flex items-center">
-        <Search className="w-4 h-4 absolute left-3.5 text-secondary pointer-events-none" />
+        <Search className="w-4 h-4 absolute left-3.5 text-[#64748B] pointer-events-none" />
         <input
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search customer, flat no., garment..."
-          className="w-full bg-white text-on-surface text-[13px] pl-10 pr-9 py-2.5 rounded-lg border border-[#E7E4DF] focus:outline-none focus:border-primary placeholder:text-secondary/75"
+          placeholder="Search customer, flat, or item..."
+          className="w-full bg-white text-[#0F2942] text-[13px] pl-10 pr-9 py-2.5 rounded-lg border border-[#E6E4E0] focus:outline-none focus:border-[#0D7377] placeholder:text-[#64748B]"
         />
         {search && (
           <button
             type="button"
             onClick={() => setSearch('')}
             aria-label="Clear search"
-            className="absolute right-2.5 text-secondary hover:text-on-surface p-1"
+            className="absolute right-2.5 text-[#64748B] hover:text-[#0F2942] p-1"
           >
             <X className="w-4 h-4" />
           </button>
         )}
       </div>
 
-      {/* Stitch Borderless Filter Pills (All, Pending, Ready, Delivered) */}
+      {/* Filter Pills (Teal Active Pill) */}
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
         {(
           [
@@ -107,10 +102,10 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
               key={tab.key}
               type="button"
               onClick={() => setFilter(tab.key)}
-              className={`whitespace-nowrap px-3.5 py-1.5 rounded-full text-[12px] font-semibold transition-colors ${
+              className={`whitespace-nowrap px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-colors border ${
                 active
-                  ? 'bg-on-surface text-white'
-                  : 'bg-surface-container-low text-secondary hover:text-on-surface'
+                  ? 'bg-[#0D7377] text-white border-[#0D7377]'
+                  : 'bg-white text-[#64748B] border-[#E6E4E0] hover:text-[#0F2942]'
               }`}
             >
               {tab.label}
@@ -119,15 +114,12 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
         })}
       </div>
 
-      {/* Clean Stitch Checklist Stream */}
+      {/* Clean 2-Line Checklist Cards */}
       {visibleOrders.length === 0 ? (
-        <div className="bg-white rounded-xl border border-[#E7E4DF] py-12 px-4 flex flex-col items-center text-center">
-          <div className="w-12 h-12 rounded-full bg-[#F9F8F6] border border-[#E7E4DF] flex items-center justify-center text-secondary mb-3">
-            <SearchX className="w-5 h-5" />
-          </div>
-          <p className="font-serif text-[18px] text-on-surface">No orders matched</p>
-          <p className="text-[13px] text-secondary mt-1 max-w-xs">
-            Try searching by flat number (e.g., &ldquo;3B&rdquo;) or reset filters.
+        <div className="bg-white rounded-xl border border-[#E6E4E0] py-12 px-4 flex flex-col items-center text-center">
+          <p className="text-[15px] font-medium text-[#0F2942]">No orders matched</p>
+          <p className="text-[12px] text-[#64748B] mt-1">
+            Try searching by flat number or clear your active filter.
           </p>
           <button
             type="button"
@@ -135,28 +127,29 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
               setSearch('');
               setFilter('all');
             }}
-            className="mt-4 px-4 py-2 bg-[#F9F8F6] hover:bg-surface-container-low border border-[#E7E4DF] text-on-surface rounded-lg text-[13px] font-semibold"
+            className="mt-3.5 px-3.5 py-1.5 bg-white hover:bg-[#FAF9F7] border border-[#E6E4E0] text-[#0F2942] rounded-lg text-[12px] font-medium"
           >
             Reset Filters
           </button>
         </div>
       ) : (
-        <div className="bg-white rounded-xl border border-[#E7E4DF] divide-y divide-[#E7E4DF] overflow-hidden">
+        <div className="bg-white rounded-xl border border-[#E6E4E0] divide-y divide-[#E6E4E0] overflow-hidden">
           {visibleOrders.map((order) => {
             const isDelivered = order.status === 'delivered';
             const unpaid = Math.max(0, order.totalAmount - order.paidAmount);
             const itemSummary = order.items
               .map((i) => `${i.quantity} ${i.name}`)
               .join(', ');
+            const isOverdue = order.isOverdue && unpaid > 0;
 
             return (
               <div
                 key={order.id}
-                className={`p-4 flex items-center justify-between gap-3 transition-colors hover:bg-[#F9F8F6]/60 ${
-                  isDelivered ? 'opacity-65' : ''
+                className={`p-4 flex items-center justify-between gap-3 transition-colors hover:bg-[#FAF9F7]/70 ${
+                  isDelivered ? 'opacity-60' : ''
                 }`}
               >
-                {/* Left: Checkbox + 2 Clean Lines */}
+                {/* Left: Checkbox + Strict 2-Line Hierarchy */}
                 <div className="flex items-start gap-3 min-w-0">
                   <button
                     type="button"
@@ -166,8 +159,8 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                     aria-label={isDelivered ? 'Mark undelivered' : 'Mark delivered'}
                     className={`mt-0.5 w-5 h-5 rounded flex items-center justify-center shrink-0 transition-colors ${
                       isDelivered
-                        ? 'bg-primary text-white border border-primary'
-                        : 'border border-outline/60 bg-white hover:border-primary'
+                        ? 'bg-[#0D7377] text-white border border-[#0D7377]'
+                        : 'border border-[#CBD5E1] bg-white hover:border-[#0D7377]'
                     }`}
                   >
                     {isDelivered && <Check className="w-3.5 h-3.5" strokeWidth={2.5} />}
@@ -177,42 +170,34 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                     <div className="flex items-baseline gap-1.5">
                       <span
                         className={`text-[14px] font-semibold truncate ${
-                          isDelivered ? 'line-through text-secondary' : 'text-on-surface'
+                          isDelivered ? 'line-through text-[#64748B]' : 'text-[#0F2942]'
                         }`}
                       >
                         {order.customerName}
                       </span>
-                      <span className="text-[12px] text-secondary shrink-0">· {order.flat}</span>
+                      <span className="text-[12px] text-[#64748B] shrink-0">· {order.flat}</span>
                     </div>
 
-                    <p
-                      className={`text-[12px] mt-0.5 truncate ${
-                        order.isOverdue && unpaid > 0 ? 'text-error font-medium' : 'text-secondary'
-                      }`}
-                    >
+                    <p className="text-[12px] text-[#64748B] mt-0.5 truncate">
                       {itemSummary} ·{' '}
-                      {isDelivered && unpaid === 0 ? 'Settled' : order.dueTimeLabel}
+                      {isOverdue ? (
+                        <span className="text-[#B91C1C] font-medium">{order.dueTimeLabel}</span>
+                      ) : isDelivered && unpaid === 0 ? (
+                        'Settled'
+                      ) : (
+                        order.dueTimeLabel
+                      )}
                     </p>
                   </div>
                 </div>
 
-                {/* Right: Editorial Serif Amount + Single Contextual Action + WhatsApp Icon */}
+                {/* Right: Amount + Single Status Button + Understated WhatsApp Icon */}
                 <div className="flex items-center gap-2 shrink-0">
-                  <span
-                    className={`font-serif text-[19px] tracking-tight tabular-nums ${
-                      unpaid === 0
-                        ? 'text-tertiary'
-                        : order.isOverdue
-                          ? 'text-primary font-semibold'
-                          : 'text-on-surface'
-                    }`}
-                  >
+                  <span className="font-serif text-[18px] tracking-tight tabular-nums text-[#0F2942]">
                     ₹{unpaid > 0 ? unpaid : order.totalAmount}
                   </span>
 
-                  {isDelivered && unpaid === 0 ? (
-                    <span className="text-[12px] font-medium text-tertiary px-1.5">Paid</span>
-                  ) : !isDelivered ? (
+                  {!isDelivered && (
                     <button
                       type="button"
                       onClick={() =>
@@ -221,11 +206,11 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                           order.status === 'pending' ? 'ready' : 'delivered'
                         )
                       }
-                      className="px-2.5 py-1 rounded-md bg-[#F9F8F6] hover:bg-surface-container-low border border-[#E7E4DF] text-on-surface text-[12px] font-semibold transition-colors"
+                      className="px-2.5 py-1 rounded-md bg-white hover:bg-[#FAF9F7] border border-[#E6E4E0] text-[#0F2942] text-[12px] font-medium transition-colors"
                     >
-                      {order.status === 'pending' ? 'Ready' : 'Hand Over'}
+                      {order.status === 'pending' ? 'Ready' : 'Deliver'}
                     </button>
-                  ) : null}
+                  )}
 
                   <button
                     type="button"
@@ -239,8 +224,8 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                       })
                     }
                     aria-label={`WhatsApp reminder for ${order.customerName}`}
-                    title="Preview WhatsApp & UPI QR"
-                    className="w-8 h-8 rounded-lg bg-[#F9F8F6] hover:bg-primary-fixed border border-[#E7E4DF] flex items-center justify-center text-secondary hover:text-primary transition-colors"
+                    title="WhatsApp Reminder"
+                    className="w-8 h-8 rounded-lg flex items-center justify-center text-[#64748B] hover:text-[#0D7377] hover:bg-[#E8F5F5] transition-colors"
                   >
                     <MessageCircle className="w-4 h-4" />
                   </button>
@@ -251,26 +236,17 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
         </div>
       )}
 
-      {/* Editorial Route Summary Ribbon */}
-      <div className="p-4 rounded-xl bg-white border border-[#E7E4DF] flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <Truck className="w-4 h-4 text-secondary shrink-0" />
-          <div className="text-[12px] text-on-surface truncate">
-            <span className="font-semibold">
-              {remainingDeliveries.length}{' '}
-              {remainingDeliveries.length === 1 ? 'order' : 'orders'} left to deliver
-            </span>
-            <span className="text-secondary ml-1 tabular-nums">
-              · ₹{remainingUnpaid} pending
-            </span>
-          </div>
-        </div>
+      {/* Minimal Route Audio Footer */}
+      <div className="p-3.5 rounded-xl bg-white border border-[#E6E4E0] flex items-center justify-between gap-2">
+        <span className="text-[12px] text-[#64748B]">
+          Need a spoken delivery rundown?
+        </span>
         <button
           type="button"
           onClick={onPlayRouteBriefing}
-          className="px-3 py-1.5 rounded-lg bg-[#F9F8F6] hover:bg-surface-container-low border border-[#E7E4DF] text-on-surface text-[12px] font-semibold shrink-0"
+          className="text-[12px] font-semibold text-[#0D7377] hover:underline"
         >
-          Route Audio
+          Play Route Audio →
         </button>
       </div>
     </div>

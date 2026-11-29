@@ -1,16 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  AlertTriangle,
-  AudioWaveform,
   Check,
-  CheckCircle2,
   Delete,
   Edit3,
-  Info,
   Mic,
   MicOff,
   Send,
-  Sparkles,
   Volume2,
   X,
 } from 'lucide-react';
@@ -80,22 +75,26 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
     async (
       transcript: string,
       langOverride?: SpokenLanguageCode,
-      forceMultiTurn = false
+      turnMode: 'auto' | 'fresh' | 'followup' = 'auto'
     ) => {
       setNoiseAlert(null);
 
-      // Hands-free spoken "Save" / "Confirm" / "Haan" / "Sari" when a valid card is staged
-      if (parsedResult && isSpokenConfirmPhrase(transcript)) {
+      if (parsedResult && turnMode === 'auto' && isSpokenConfirmPhrase(transcript)) {
         if (canCommitVoiceIntent(parsedResult)) {
           onCommitIntent(parsedResult);
           return;
         }
-        onSpeakEnglish('Please complete the yellow highlighted fields first.', true);
+        onSpeakEnglish('Please complete the highlighted fields first.', true);
         return;
       }
 
-      // Multi-turn stateful edit on an already staged order Confirmation Card
-      if (parsedResult && (forceMultiTurn || parsedResult.intent === 'CREATE_ORDER' || parsedResult.intent === 'UPDATE_ORDER')) {
+      if (
+        parsedResult &&
+        turnMode !== 'fresh' &&
+        (turnMode === 'followup' ||
+          parsedResult.intent === 'CREATE_ORDER' ||
+          parsedResult.intent === 'UPDATE_ORDER')
+      ) {
         const multiEdited = applyMultiTurnVoiceEdit(parsedResult, transcript, {
           customers,
           orders,
@@ -163,7 +162,7 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
       const defaultSample = prefillCustomer
         ? `${prefillCustomer} 5 shirts iron 50 rupees pending deliver tomorrow 6 PM`
         : SAMPLE_VOICE_COMMANDS[0].transcript;
-      void handleProcessTranscript(defaultSample);
+      void handleProcessTranscript(defaultSample, undefined, 'fresh');
     }
     if (!isOpen) {
       stopListening();
@@ -181,6 +180,20 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
   const triggerNoiseError = useCallback(
     (msg = 'Too much noise, please repeat.') => {
       setNoiseAlert(msg);
+      setInterimTranscript('[Unintelligible street noise]');
+      setParsedResult({
+        intent: 'CLARIFY',
+        confidence: 0,
+        source: 'local-parser',
+        rawTranscript: '[Unintelligible street noise]',
+        normalizedEnglishTranscript: '',
+        phoneticFixes: [],
+        spokenReply: 'Too much noise, please repeat.',
+        needsClarification: true,
+        clarificationQuestion: 'Too much noise, please repeat.',
+        missingFields: ['customerName', 'items', 'amount'],
+        data: { items: [] },
+      });
       setFailedAttempts((prev) => {
         const next = prev + 1;
         if (next >= 2) {
@@ -190,7 +203,7 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
       });
       onSpeakEnglish('Too much noise, please repeat.', true);
     },
-    [onSpeakEnglish]
+    [onSpeakEnglish, setInterimTranscript]
   );
 
   const handleTapMic = () => {
@@ -337,13 +350,13 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
       <div
         onClick={onClose}
         aria-hidden="true"
-        className="fixed inset-0 bg-[#1A1C1A]/40"
+        className="fixed inset-0 bg-[#0F2942]/35"
       />
 
-      <div className="relative z-10 w-full max-w-[420px] max-h-[92dvh] bg-white rounded-t-2xl border-t border-x border-[#E7E4DF] flex flex-col overflow-hidden pb-safe">
-        {/* Header */}
-        <div className="px-4 pt-2.5 pb-2.5 border-b border-[#E7E4DF] bg-white shrink-0">
-          <div className="w-9 h-1 bg-[#E2DFD9] rounded-full mx-auto mb-2.5" />
+      <div className="relative z-10 w-full max-w-[420px] max-h-[92dvh] bg-white rounded-t-2xl border-t border-x border-[#E6E4E0] flex flex-col overflow-hidden pb-safe">
+        {/* Clean Sheet Header */}
+        <div className="px-4 pt-2.5 pb-3 border-b border-[#E6E4E0] bg-white shrink-0">
+          <div className="w-9 h-1 bg-[#E6E4E0] rounded-full mx-auto mb-2.5" />
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <button
@@ -352,29 +365,21 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
                 aria-label={isListening ? 'Stop microphone' : 'Start microphone'}
                 className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors ${
                   isListening
-                    ? 'bg-primary text-white'
-                    : 'bg-primary-fixed text-primary hover:bg-primary-fixed-dim'
+                    ? 'bg-[#0D7377] text-white'
+                    : 'bg-[#E8F5F5] text-[#0D7377] hover:bg-[#0D7377] hover:text-white'
                 }`}
               >
                 {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
               </button>
               <div>
-                <h2 className="text-[15px] font-semibold text-on-surface leading-tight">
-                  Sol Voice Sheet
+                <h2 className="text-[15px] font-semibold text-[#0F2942] leading-tight">
+                  Voice Assistant
                 </h2>
-                <div className="flex items-center gap-1.5 mt-0.5">
-                  <span className="inline-flex items-center gap-1 bg-primary-fixed text-primary px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide">
-                    <span
-                      className={`w-1.5 h-1.5 rounded-full bg-primary ${
-                        isListening ? 'animate-ping' : ''
-                      }`}
-                    />
-                    {isListening ? 'Listening…' : isParsing ? 'Parsing…' : 'Ready'}
-                  </span>
-                  <span className="text-[12px] text-secondary">
-                    · {currentLang.englishName} → English
-                  </span>
-                </div>
+                <p className="text-[12px] text-[#64748B] mt-0.5">
+                  {isListening ? 'Listening…' : isParsing ? 'Parsing…' : currentLang.englishName} →
+                  English
+                  {!geminiReady ? ' · Local Voice Mode' : ''}
+                </p>
               </div>
             </div>
 
@@ -382,21 +387,14 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Close voice sheet"
-              className="w-8 h-8 rounded-lg bg-[#F9F8F6] border border-[#E7E4DF] flex items-center justify-center text-secondary hover:text-on-surface"
+              className="w-8 h-8 rounded-lg bg-[#FAF9F7] border border-[#E6E4E0] flex items-center justify-center text-[#64748B] hover:text-[#0F2942]"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
-          {!geminiReady && (
-            <div className="mt-2 px-2.5 py-1 rounded-lg bg-[#F9F8F6] border border-[#E7E4DF] flex items-center gap-1.5 text-[11px] text-secondary">
-              <Info className="w-3.5 h-3.5 text-primary shrink-0" />
-              <span>Gemini API key not set — running in Local Voice Mode</span>
-            </div>
-          )}
-
           {/* 6 Spoken Input Languages */}
-          <div className="mt-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <div className="mt-3 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
             {SUPPORTED_LANGUAGES.map((lang) => {
               const active = lang.code === profile.defaultLanguage;
               return (
@@ -404,13 +402,13 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
                   key={lang.code}
                   type="button"
                   onClick={() => onSelectLanguage(lang.code)}
-                  className={`px-2.5 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap transition-colors border ${
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-colors border ${
                     active
-                      ? 'bg-on-surface text-white border-on-surface'
-                      : 'bg-[#F9F8F6] text-secondary border-[#E7E4DF] hover:text-on-surface'
+                      ? 'bg-[#0D7377] text-white border-[#0D7377]'
+                      : 'bg-white text-[#64748B] border-[#E6E4E0] hover:text-[#0F2942]'
                   }`}
                 >
-                  {lang.englishName} ({lang.nativeName})
+                  {lang.code === 'en-IN' ? lang.englishName : `${lang.englishName} (${lang.nativeName})`}
                 </button>
               );
             })}
@@ -419,124 +417,111 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
 
         {/* Scrollable Sheet Content */}
         <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
+          {/* Subtle Muted Noise Alert */}
           {noiseAlert && (
             <div
               role="alert"
-              className="bg-error-container border border-error/25 rounded-xl p-3 flex items-center justify-between gap-2"
+              className="bg-white border border-[#E6E4E0] rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2"
             >
               <div className="flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 text-error shrink-0" />
-                <span className="text-[13px] font-semibold text-on-error-container">
-                  {noiseAlert}
-                </span>
+                <span className="w-2 h-2 rounded-full bg-[#B91C1C] shrink-0" />
+                <span className="text-[13px] font-medium text-[#B91C1C]">{noiseAlert}</span>
               </div>
               <button
                 type="button"
                 onClick={handleTapMic}
-                className="px-2.5 py-1 rounded-md bg-white text-[11px] font-semibold text-on-surface border border-[#E7E4DF]"
+                className="px-2.5 py-1 rounded-md bg-[#FAF9F7] text-[11px] font-semibold text-[#0F2942] border border-[#E6E4E0]"
               >
                 Retry
               </button>
             </div>
           )}
 
-          {/* Live Captions + Lightweight CSS Waveform */}
-          <div className="bg-[#F9F8F6] rounded-xl p-4 border border-[#E7E4DF] flex flex-col gap-2">
+          {/* Live Captions + Subtle Teal Waveform */}
+          <div className="bg-[#FAF9F7] rounded-xl p-4 border border-[#E6E4E0] flex flex-col gap-2">
             <div className="flex items-center justify-between">
               <button
                 type="button"
                 onClick={handleTapMic}
-                className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-primary hover:underline"
+                className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#0D7377] hover:underline"
               >
                 <Mic className="w-3.5 h-3.5" />
-                <span>{isListening ? 'Tap to finish speaking' : 'Tap to speak (or say “Save”)'}</span>
+                <span>{isListening ? 'Tap to finish' : 'Tap to speak (or say “Save”)'}</span>
               </button>
 
-              <div className="flex items-center justify-center gap-1 h-5" aria-hidden="true">
+              <div className="flex items-center justify-center gap-1 h-4" aria-hidden="true">
                 {[0, 120, 240, 80, 200, 150].map((delay, i) => (
                   <span
                     key={i}
                     style={{ animationDelay: `${delay}ms` }}
-                    className={`w-1 bg-primary rounded-full ${
-                      isListening ? 'h-4 animate-sol-wave' : 'h-2 opacity-50'
+                    className={`w-1 bg-[#0D7377] rounded-full ${
+                      isListening ? 'h-4 animate-sol-wave' : 'h-2 opacity-40'
                     }`}
                   />
                 ))}
               </div>
             </div>
 
-            <p className="font-serif italic text-[19px] leading-snug text-on-surface text-center px-1">
+            <p className="font-serif italic text-[18px] leading-snug text-[#0F2942] text-center px-1">
               “{interimTranscript || parsedResult?.rawTranscript || 'Tap mic or select a sample voice command…'}”
             </p>
 
             {parsedResult && parsedResult.phoneticFixes.length > 0 && (
-              <div className="flex items-center justify-center pt-0.5">
-                <div className="inline-flex items-center gap-1.5 bg-white border border-[#E7E4DF] px-2.5 py-1 rounded-md text-[11px] text-secondary">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-tertiary shrink-0" />
-                  <span>
-                    Phonetic &amp; regional fix:{' '}
-                    <strong className="text-on-surface">
-                      {parsedResult.phoneticFixes.join(', ')}
-                    </strong>
-                  </span>
-                </div>
-              </div>
+              <p className="text-[11px] text-[#64748B] text-center">
+                Normalized:{' '}
+                <span className="text-[#0F2942] font-medium">
+                  {parsedResult.phoneticFixes.join(', ')}
+                </span>
+              </p>
             )}
           </div>
 
-          {/* English Confirmation Card */}
+          {/* Uncluttered English Confirmation Card */}
           {parsedResult && (
             <div
               key={cardPulseKey}
-              className="bg-white rounded-xl p-4 border border-[#E7E4DF] space-y-3 animate-kpi-pulse"
+              className="bg-white rounded-xl p-4 border border-[#E6E4E0] space-y-3 animate-kpi-pulse"
             >
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-secondary">
-                    {parsedResult.isMultiTurnUpdate
-                      ? 'Multi-Turn Updated Card'
-                      : `Confirmation · ${parsedResult.intent.replace('_', ' ')}`}
-                  </span>
-                </div>
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+                  {parsedResult.isMultiTurnUpdate
+                    ? 'Updated Confirmation Card'
+                    : `Confirmation · ${parsedResult.intent.replace('_', ' ')}`}
+                </span>
 
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setIsEditingFields((prev) => !prev)}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#F9F8F6] border border-[#E7E4DF] text-[11px] font-semibold text-on-surface"
-                  >
-                    <Edit3 className="w-3 h-3 text-primary" />
-                    <span>{isEditingFields ? 'Done' : 'Edit'}</span>
-                  </button>
-                  <span className="inline-flex items-center bg-tertiary-fixed text-tertiary px-2 py-0.5 rounded text-[11px] font-semibold tabular-nums">
-                    {Math.round(parsedResult.confidence * 100)}% Match
-                  </span>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsEditingFields((prev) => !prev)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#FAF9F7] border border-[#E6E4E0] text-[11px] font-semibold text-[#0F2942]"
+                >
+                  <Edit3 className="w-3 h-3 text-[#0D7377]" />
+                  <span>{isEditingFields ? 'Done' : 'Edit'}</span>
+                </button>
               </div>
 
               {parsedResult.clarificationQuestion && parsedResult.missingFields.length > 0 && (
-                <div className="bg-[#FEF3C7] border border-[#F59E0B] rounded-lg px-3 py-2 flex items-center gap-2 text-[12px] font-medium text-[#92400E]">
-                  <AlertTriangle className="w-4 h-4 shrink-0 text-[#B45309]" />
+                <div className="bg-[#FFFBEB] border border-[#F59E0B]/50 rounded-lg px-3 py-2 flex items-center gap-2 text-[12px] text-[#92400E]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#B45309] shrink-0" />
                   <span>{parsedResult.clarificationQuestion}</span>
                 </div>
               )}
 
               {parsedResult.intent === 'DAILY_BRIEFING' ||
               parsedResult.intent === 'QUERY_BUSINESS' ? (
-                <div className="bg-[#F9F8F6] border border-[#E7E4DF] rounded-lg p-3 text-[13px] text-on-surface">
+                <div className="bg-[#FAF9F7] border border-[#E6E4E0] rounded-lg p-3.5 text-[13px] text-[#0F2942]">
                   {parsedResult.spokenReply}
                 </div>
               ) : (
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-2 gap-3 pt-0.5">
                   {/* Customer */}
                   <div
-                    className={`p-3 rounded-lg flex flex-col ${
+                    className={`p-3 rounded-lg border ${
                       missingCustomer
-                        ? 'bg-[#FEF3C7] border border-[#F59E0B]'
-                        : 'bg-[#F9F8F6] border border-[#E7E4DF]'
+                        ? 'bg-[#FFFBEB] border-[#F59E0B]/60'
+                        : 'bg-[#FAF9F7] border-[#E6E4E0]'
                     }`}
                   >
-                    <span className="text-[11px] text-secondary">Customer</span>
+                    <span className="text-[11px] text-[#64748B] block">Customer</span>
                     {isEditingFields ? (
                       <input
                         type="text"
@@ -551,51 +536,50 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
                           }))
                         }
                         placeholder="Customer name"
-                        className="mt-1 px-2 py-1 rounded bg-white border border-[#E7E4DF] text-[12px] text-on-surface"
+                        className="mt-1 w-full px-2 py-1 rounded bg-white border border-[#E6E4E0] text-[12px] text-[#0F2942]"
                       />
                     ) : (
-                      <span className="text-[13px] font-semibold text-on-surface mt-0.5 truncate">
-                        {parsedResult.data.customerName || 'Missing — tap Flat 3B or Edit'}
+                      <span className="text-[14px] font-semibold text-[#0F2942] mt-0.5 block truncate">
+                        {parsedResult.data.customerName || 'Select customer'}
                       </span>
                     )}
-                    <span className="text-[11px] text-secondary truncate mt-0.5">
-                      {parsedResult.data.flat || 'Select flat'} ·{' '}
-                      {parsedResult.data.apartment || 'Shanti Nilayam'}
+                    <span className="text-[11px] text-[#64748B] block truncate mt-0.5">
+                      {parsedResult.data.flat || 'Select flat'}
                     </span>
                   </div>
 
-                  {/* Items & Service */}
-                  <div className="bg-[#F9F8F6] border border-[#E7E4DF] p-3 rounded-lg flex flex-col">
-                    <span className="text-[11px] text-secondary">
+                  {/* Items */}
+                  <div className="bg-[#FAF9F7] border border-[#E6E4E0] p-3 rounded-lg">
+                    <span className="text-[11px] text-[#64748B] block">
                       {parsedResult.intent === 'RECORD_PAYMENT'
-                        ? 'Payment Method'
+                        ? 'Method'
                         : parsedResult.intent === 'SEND_REMINDER'
-                          ? 'Channel'
-                          : 'Items & Service'}
+                          ? 'Action'
+                          : 'Items'}
                     </span>
-                    <span className="text-[13px] font-semibold text-on-surface mt-0.5 line-clamp-2">
+                    <span className="text-[13px] font-semibold text-[#0F2942] mt-0.5 line-clamp-2">
                       {parsedResult.intent === 'RECORD_PAYMENT'
-                        ? `${parsedResult.data.paymentMethod ?? 'Cash'} Settlement`
+                        ? `${parsedResult.data.paymentMethod ?? 'Cash'} Payment`
                         : parsedResult.intent === 'SEND_REMINDER'
                           ? 'WhatsApp + UPI QR'
                           : parsedResult.data.items.length > 0
                             ? parsedResult.data.items
-                                .map((i) => `${i.quantity} × ${i.name} (${i.service})`)
+                                .map((i) => `${i.quantity} × ${i.name}`)
                                 .join(', ')
-                            : 'Tap +5 Shirts or +2 Sarees'}
+                            : 'Select items below'}
                     </span>
                   </div>
 
-                  {/* Payment Term / Amount */}
+                  {/* Amount */}
                   <div
-                    className={`p-3 rounded-lg flex flex-col ${
+                    className={`p-3 rounded-lg border ${
                       missingAmount
-                        ? 'bg-[#FEF3C7] border border-[#F59E0B]'
-                        : 'bg-[#F9F8F6] border border-[#E7E4DF]'
+                        ? 'bg-[#FFFBEB] border-[#F59E0B]/60'
+                        : 'bg-[#FAF9F7] border-[#E6E4E0]'
                     }`}
                   >
-                    <span className="text-[11px] text-secondary">
-                      {missingAmount ? 'Amount (Confirm ₹)' : 'Payment Term'}
+                    <span className="text-[11px] text-[#64748B] block">
+                      {missingAmount ? 'Confirm Amount' : 'Amount'}
                     </span>
                     {isEditingFields ? (
                       <input
@@ -603,24 +587,17 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
                         value={parsedResult.data.amount ?? ''}
                         onChange={(e) => applyAmountValue(Math.max(0, Number(e.target.value)))}
                         placeholder="₹ Amount"
-                        className="mt-1 px-2 py-1 rounded bg-white border border-[#E7E4DF] text-[12px] text-on-surface tabular-nums"
+                        className="mt-1 w-full px-2 py-1 rounded bg-white border border-[#E6E4E0] text-[12px] text-[#0F2942] tabular-nums"
                       />
                     ) : (
-                      <span
-                        className={`font-serif text-[18px] tracking-tight tabular-nums mt-0.5 ${
-                          parsedResult.data.markPaidNow ||
-                          parsedResult.intent === 'RECORD_PAYMENT'
-                            ? 'text-tertiary font-semibold'
-                            : 'text-primary font-semibold'
-                        }`}
-                      >
+                      <span className="font-serif text-[20px] tracking-tight tabular-nums text-[#0F2942] mt-0.5 block">
                         ₹{parsedResult.data.amount ?? 0}{' '}
-                        <span className="font-sans text-[11px] font-medium">
+                        <span className="font-sans text-[11px] font-medium text-[#64748B]">
                           {parsedResult.intent === 'RECORD_PAYMENT'
                             ? 'Rec’d'
                             : parsedResult.data.markPaidNow
                               ? 'Paid'
-                              : 'Udhar'}
+                              : 'Due'}
                         </span>
                       </span>
                     )}
@@ -628,42 +605,42 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
 
                   {/* Ready By */}
                   <div
-                    className={`p-3 rounded-lg flex flex-col ${
+                    className={`p-3 rounded-lg border ${
                       missingTime
-                        ? 'bg-[#FEF3C7] border border-[#F59E0B]'
-                        : 'bg-[#F9F8F6] border border-[#E7E4DF]'
+                        ? 'bg-[#FFFBEB] border-[#F59E0B]/60'
+                        : 'bg-[#FAF9F7] border-[#E6E4E0]'
                     }`}
                   >
-                    <span className="text-[11px] text-secondary">Ready By</span>
-                    <span className="text-[13px] font-semibold text-on-surface mt-0.5 truncate">
+                    <span className="text-[11px] text-[#64748B] block">Delivery</span>
+                    <span className="text-[13px] font-semibold text-[#0F2942] mt-0.5 block truncate">
                       {parsedResult.data.dueTimeLabel || 'Tomorrow, 6:00 PM'}
                     </span>
-                    <span className="text-[11px] text-secondary mt-0.5">Tap time chip below</span>
                   </div>
                 </div>
               )}
             </div>
           )}
 
-          {/* Bharat Street Chaos Sample Voice Chips + Custom Phrase Input */}
+          {/* Sample Voice Commands & Custom Test Input */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-secondary flex items-center gap-1">
-                <Sparkles className="w-3.5 h-3.5 text-primary" />
-                Sample Voice Flows &amp; Street Recovery
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+                Try Sample Voice Command
               </span>
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={() => void handleProcessTranscript('Ramesh Flat 4C 3 shirts iron')}
-                  className="text-[10px] font-semibold px-2 py-0.5 rounded bg-[#FEF3C7] text-[#92400E] border border-[#F59E0B]/40"
+                  onClick={() =>
+                    void handleProcessTranscript('Ramesh Flat 4C 3 shirts iron', undefined, 'fresh')
+                  }
+                  className="text-[11px] font-medium px-2 py-0.5 rounded bg-white border border-[#E6E4E0] text-[#B45309]"
                 >
                   Missing ₹
                 </button>
                 <button
                   type="button"
                   onClick={() => triggerNoiseError('Too much noise, please repeat.')}
-                  className="text-[10px] font-semibold px-2 py-0.5 rounded bg-[#F9F8F6] border border-[#E7E4DF] text-secondary hover:text-on-surface"
+                  className="text-[11px] font-medium px-2 py-0.5 rounded bg-white border border-[#E6E4E0] text-[#64748B] hover:text-[#0F2942]"
                 >
                   Street Noise ({failedAttempts}/2)
                 </button>
@@ -680,35 +657,34 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
                     void handleProcessTranscript(
                       chip.transcript,
                       chip.language,
-                      chip.kind === 'followup'
+                      chip.kind === 'followup' ? 'followup' : 'fresh'
                     );
                   }}
-                  className="text-left p-2.5 rounded-lg bg-white hover:bg-[#F9F8F6] border border-[#E7E4DF] transition-colors"
+                  className="text-left p-2.5 rounded-lg bg-white hover:bg-[#FAF9F7] border border-[#E6E4E0] transition-colors"
                 >
-                  <span className="block text-[10px] font-semibold uppercase tracking-wide text-primary">
+                  <span className="block text-[10px] font-semibold uppercase tracking-wide text-[#0D7377]">
                     {chip.tag}
                   </span>
-                  <span className="block text-[12px] font-medium text-on-surface truncate mt-0.5">
+                  <span className="block text-[12px] font-medium text-[#0F2942] truncate mt-0.5">
                     {chip.title}
                   </span>
                 </button>
               ))}
             </div>
 
-            {/* Compact Custom Test Phrase Bar for Desktop Judges Without Mic */}
             <form onSubmit={handleCustomTestSubmit} className="flex items-center gap-2 pt-0.5">
               <input
                 type="text"
                 value={customTestPhrase}
                 onChange={(e) => setCustomTestPhrase(e.target.value)}
-                placeholder="Or type any 6-language phrase (or 'Save') to test…"
-                className="flex-1 bg-[#F9F8F6] border border-[#E7E4DF] rounded-lg px-3 py-2 text-[12px] text-on-surface placeholder:text-secondary focus:outline-none focus:border-primary"
+                placeholder="Type any 6-language phrase (or 'Save') to test…"
+                className="flex-1 bg-white border border-[#E6E4E0] rounded-lg px-3 py-2 text-[12px] text-[#0F2942] placeholder:text-[#64748B] focus:outline-none focus:border-[#0D7377]"
               />
               <button
                 type="submit"
                 disabled={!customTestPhrase.trim()}
                 aria-label="Test typed voice command"
-                className="px-3 py-2 rounded-lg bg-white hover:bg-[#F9F8F6] disabled:opacity-40 border border-[#E7E4DF] text-[12px] font-semibold text-primary inline-flex items-center gap-1"
+                className="px-3 py-2 rounded-lg bg-white hover:bg-[#FAF9F7] disabled:opacity-40 border border-[#E6E4E0] text-[12px] font-semibold text-[#0D7377] inline-flex items-center gap-1"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>Run</span>
@@ -716,62 +692,58 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
             </form>
           </div>
 
-          {/* Two-Try Tap Fallback Pad (Garment Pills + Time Chips + Number Pad) */}
+          {/* Two-Try Tap Fallback Pad */}
           <div
             className={`rounded-xl p-3.5 border flex flex-col gap-2.5 ${
               failedAttempts >= 2
-                ? 'bg-[#FEF3C7]/60 border-[#F59E0B]'
-                : 'bg-[#F9F8F6] border-[#E7E4DF]'
+                ? 'bg-[#FFFBEB] border-[#F59E0B]/50'
+                : 'bg-[#FAF9F7] border-[#E6E4E0]'
             }`}
           >
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5">
-                <AudioWaveform className="w-4 h-4 text-secondary" />
-                <span className="text-[12px] font-medium text-on-surface">
-                  {failedAttempts >= 2
-                    ? '2 voice tries reached — tap to complete:'
-                    : 'Quick-tap fallback pad:'}
-                </span>
-              </div>
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-secondary">
+              <span className="text-[12px] font-medium text-[#0F2942]">
+                {failedAttempts >= 2
+                  ? '2 voice tries reached — tap to complete:'
+                  : 'Quick-tap fallback:'}
+              </span>
+              <span className="text-[11px] font-medium text-[#64748B]">
                 Try {Math.min(2, Math.max(1, failedAttempts || 1))} of 2
               </span>
             </div>
 
-            {/* Stitch Garment, Flat, Time & Payment Pills */}
             <div className="flex flex-wrap gap-1.5">
               <button
                 type="button"
                 onClick={() => applyQuickItemPill('Shirts', 'Iron', 5, profile.rates.shirt)}
-                className="bg-white hover:bg-surface-container-low px-2.5 py-1.5 rounded-lg text-[12px] font-medium text-on-surface border border-[#E7E4DF]"
+                className="bg-white hover:bg-[#E8F5F5] px-2.5 py-1.5 rounded-lg text-[12px] font-medium text-[#0F2942] border border-[#E6E4E0]"
               >
-                <span className="text-primary font-bold">+</span> 5 Shirts
+                + 5 Shirts
               </button>
               <button
                 type="button"
                 onClick={() => applyQuickItemPill('Sarees', 'Roll Press', 2, profile.rates.saree)}
-                className="bg-white hover:bg-surface-container-low px-2.5 py-1.5 rounded-lg text-[12px] font-medium text-on-surface border border-[#E7E4DF]"
+                className="bg-white hover:bg-[#E8F5F5] px-2.5 py-1.5 rounded-lg text-[12px] font-medium text-[#0F2942] border border-[#E6E4E0]"
               >
-                <span className="text-primary font-bold">+</span> 2 Sarees
+                + 2 Sarees
               </button>
               <button
                 type="button"
                 onClick={() => applyQuickFlatPill('Flat 3B', 'Lakshmi Amma')}
-                className="bg-white hover:bg-surface-container-low px-2.5 py-1.5 rounded-lg text-[12px] font-medium text-on-surface border border-[#E7E4DF]"
+                className="bg-white hover:bg-[#E8F5F5] px-2.5 py-1.5 rounded-lg text-[12px] font-medium text-[#0F2942] border border-[#E6E4E0]"
               >
                 Flat 3B
               </button>
               <button
                 type="button"
                 onClick={() => applyQuickTime('today', 'Today Evening, 6:00 PM')}
-                className="bg-white hover:bg-surface-container-low px-2.5 py-1.5 rounded-lg text-[12px] font-medium text-on-surface border border-[#E7E4DF]"
+                className="bg-white hover:bg-[#E8F5F5] px-2.5 py-1.5 rounded-lg text-[12px] font-medium text-[#0F2942] border border-[#E6E4E0]"
               >
                 Today Evening
               </button>
               <button
                 type="button"
                 onClick={() => applyQuickTime('tomorrow', 'Tomorrow Morning, 9:00 AM')}
-                className="bg-white hover:bg-surface-container-low px-2.5 py-1.5 rounded-lg text-[12px] font-medium text-on-surface border border-[#E7E4DF]"
+                className="bg-white hover:bg-[#E8F5F5] px-2.5 py-1.5 rounded-lg text-[12px] font-medium text-[#0F2942] border border-[#E6E4E0]"
               >
                 Tomorrow Morning
               </button>
@@ -783,7 +755,7 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
                     data: { ...curr.data, markPaidNow: true, paymentMethod: 'Cash' },
                   }))
                 }
-                className="bg-white hover:bg-surface-container-low px-2.5 py-1.5 rounded-lg text-[12px] font-semibold text-tertiary border border-[#E7E4DF]"
+                className="bg-white hover:bg-[#E8F5F5] px-2.5 py-1.5 rounded-lg text-[12px] font-medium text-[#0D7377] border border-[#E6E4E0]"
               >
                 Cash Paid
               </button>
@@ -795,13 +767,12 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
                     data: { ...curr.data, markPaidNow: false },
                   }))
                 }
-                className="bg-primary-fixed text-primary px-2.5 py-1.5 rounded-lg text-[12px] font-semibold border border-primary/20"
+                className="bg-white hover:bg-[#E8F5F5] px-2.5 py-1.5 rounded-lg text-[12px] font-medium text-[#0F2942] border border-[#E6E4E0]"
               >
                 Mark Udhar
               </button>
             </div>
 
-            {/* Quick Rupee Presets + Keypad Toggle */}
             <div className="grid grid-cols-4 gap-1.5">
               {[30, 50, 100].map((val) => (
                 <button
@@ -813,8 +784,8 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
                   }}
                   className={`h-9 rounded-lg tabular-nums text-[13px] font-semibold border ${
                     parsedResult?.data.amount === val
-                      ? 'bg-primary-fixed text-primary border-primary/40'
-                      : 'bg-white text-on-surface border-[#E7E4DF]'
+                      ? 'bg-[#E8F5F5] text-[#0D7377] border-[#0D7377]'
+                      : 'bg-white text-[#0F2942] border-[#E6E4E0]'
                   }`}
                 >
                   ₹{val}
@@ -823,7 +794,7 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
               <button
                 type="button"
                 onClick={() => setShowNumberPad((prev) => !prev)}
-                className="h-9 rounded-lg bg-white border border-[#E7E4DF] text-[12px] font-semibold text-secondary hover:text-on-surface flex items-center justify-center gap-1"
+                className="h-9 rounded-lg bg-white border border-[#E6E4E0] text-[12px] font-medium text-[#64748B] hover:text-[#0F2942] flex items-center justify-center gap-1"
               >
                 <Edit3 className="w-3.5 h-3.5" />
                 <span>Pad</span>
@@ -832,11 +803,11 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
 
             {showNumberPad && (
               <div className="pt-1 space-y-1.5">
-                <div className="flex items-center justify-between bg-white border border-[#E7E4DF] rounded-lg px-3 py-1.5">
-                  <span className="text-[11px] font-semibold uppercase text-secondary">
+                <div className="flex items-center justify-between bg-white border border-[#E6E4E0] rounded-lg px-3 py-1.5">
+                  <span className="text-[11px] font-medium uppercase text-[#64748B]">
                     Amount (₹)
                   </span>
-                  <span className="font-serif text-[18px] font-semibold text-primary tabular-nums">
+                  <span className="font-serif text-[18px] font-semibold text-[#0F2942] tabular-nums">
                     ₹{numpadBuffer || parsedResult?.data.amount || 0}
                   </span>
                 </div>
@@ -846,7 +817,7 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
                       key={d}
                       type="button"
                       onClick={() => handleNumpadDigit(d)}
-                      className="h-9 rounded-lg bg-white hover:bg-surface-container-low border border-[#E7E4DF] font-semibold text-[14px] tabular-nums text-on-surface active:scale-95"
+                      className="h-9 rounded-lg bg-white hover:bg-[#FAF9F7] border border-[#E6E4E0] font-semibold text-[14px] tabular-nums text-[#0F2942] active:scale-95"
                     >
                       {d}
                     </button>
@@ -855,7 +826,7 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
                     type="button"
                     onClick={handleNumpadBackspace}
                     aria-label="Backspace digit"
-                    className="h-9 rounded-lg bg-white hover:bg-surface-container-low border border-[#E7E4DF] flex items-center justify-center text-on-surface"
+                    className="h-9 rounded-lg bg-white hover:bg-[#FAF9F7] border border-[#E6E4E0] flex items-center justify-center text-[#0F2942]"
                   >
                     <Delete className="w-4 h-4" />
                   </button>
@@ -866,21 +837,21 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
 
           {parsedResult && (
             <div className="flex items-center gap-1.5 px-1">
-              <Volume2 className="w-4 h-4 text-secondary shrink-0" />
-              <p className="text-[12px] text-secondary italic truncate">
+              <Volume2 className="w-4 h-4 text-[#64748B] shrink-0" />
+              <p className="text-[12px] text-[#64748B] italic truncate">
                 Will speak: “{parsedResult.spokenReply}”
               </p>
             </div>
           )}
         </div>
 
-        {/* Bottom CTA Bar (Strictly Guarded on CLARIFY / Missing Required Fields) */}
-        <div className="px-4 py-3 border-t border-[#E7E4DF] bg-white space-y-2 shrink-0">
+        {/* Bottom CTA Bar */}
+        <div className="px-4 py-3 border-t border-[#E6E4E0] bg-white space-y-2 shrink-0">
           <button
             type="button"
             disabled={!isCommittable}
             onClick={() => parsedResult && isCommittable && onCommitIntent(parsedResult)}
-            className="w-full h-11 bg-primary-container hover:bg-primary disabled:bg-surface-container disabled:text-secondary text-white rounded-lg font-semibold text-[14px] active:scale-[0.99] transition-all flex items-center justify-center gap-2"
+            className="w-full h-11 bg-[#0D7377] hover:bg-[#0A5C5F] disabled:bg-[#F1F0ED] disabled:text-[#64748B] text-white rounded-lg font-semibold text-[14px] active:scale-[0.99] transition-all flex items-center justify-center gap-2"
           >
             <Check className="w-4 h-4" />
             <span>
@@ -898,15 +869,15 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
             <button
               type="button"
               onClick={handleTapMic}
-              className="h-10 bg-[#F9F8F6] hover:bg-surface-container-low border border-[#E7E4DF] text-on-surface rounded-lg font-semibold text-[13px] flex items-center justify-center gap-1.5 transition-colors"
+              className="h-10 bg-white hover:bg-[#FAF9F7] border border-[#E6E4E0] text-[#0F2942] rounded-lg font-medium text-[13px] flex items-center justify-center gap-1.5 transition-colors"
             >
-              <Mic className="w-4 h-4 text-primary" />
+              <Mic className="w-4 h-4 text-[#0D7377]" />
               <span>Re-speak</span>
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="h-10 bg-[#F9F8F6] hover:bg-surface-container-low border border-[#E7E4DF] text-secondary hover:text-on-surface rounded-lg font-semibold text-[13px] flex items-center justify-center transition-colors"
+              className="h-10 bg-white hover:bg-[#FAF9F7] border border-[#E6E4E0] text-[#64748B] hover:text-[#0F2942] rounded-lg font-medium text-[13px] flex items-center justify-center transition-colors"
             >
               Cancel
             </button>

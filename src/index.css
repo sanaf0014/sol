@@ -9,8 +9,8 @@
     padding: 0;
     overscroll-behavior-y: none;
     -webkit-tap-highlight-color: transparent;
-    background-color: #F2F0EC;
-    color: #1A1C1A;
+    background-color: #F1F0ED;
+    color: #0F2942;
   }
 
   .pb-safe {
@@ -52,13 +52,13 @@
 
 @keyframes solKpiHighlight {
   0% {
-    background-color: rgba(200, 75, 40, 0.12);
+    background-color: #E8F5F5;
   }
   100% {
-    background-color: transparent;
+    background-color: #FFFFFF;
   }
 }
 
 .animate-kpi-pulse {
-  animation: solKpiHighlight 0.9s ease-out;
+  animation: solKpiHighlight 0.85s ease-out;
 }

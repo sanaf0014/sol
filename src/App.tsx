@@ -52,9 +52,9 @@ export function App() {
   } = useSolApp();
 
   return (
-    <div className="min-h-[100dvh] w-full bg-[#F2F0EC] flex justify-center">
-      {/* Clean Minimal Device Container (Edge-to-edge on mobile, subtle hairline frame on desktop) */}
-      <div className="w-full max-w-[420px] min-h-[100dvh] bg-[#F9F8F6] sm:border-x sm:border-[#E7E4DF] relative flex flex-col">
+    <div className="min-h-[100dvh] w-full bg-[#F1F0ED] flex justify-center">
+      {/* Minimal Mobile Viewport Frame on Desktop, Full-Screen on Mobile */}
+      <div className="w-full max-w-[420px] min-h-[100dvh] bg-[#FAF9F7] sm:border-x sm:border-[#E6E4E0] relative flex flex-col">
         <ConfirmationBanner
           banner={banner}
           onUndo={handleUndoLastAction}

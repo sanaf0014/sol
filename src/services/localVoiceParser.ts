@@ -834,9 +834,9 @@ export function applyMultiTurnVoiceEdit(
   const { cleaned, phoneticFixes } = cleanAndNormalizeSpeech(followUpRaw);
   const lower = cleaned.toLowerCase();
 
-  // Check if this utterance is a follow-up edit to the staged card
+  // Check if this utterance is an explicit follow-up edit to the staged card
   const isFollowUpCue =
-    /\b(?:actually|also|added|add|extra|plus|make\s+it|change|instead|set\s+to|deliver|today|tomorrow|aur\s+jodo|pannunga|sethukonga)\b/i.test(
+    /\b(?:actually|also|added|add|extra|plus|make\s+it|change|instead|set\s+to|aur\s+jodo|pannunga|sethukonga)\b/i.test(
       lower
     );
   if (!isFollowUpCue) {

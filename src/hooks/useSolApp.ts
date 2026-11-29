@@ -73,9 +73,36 @@ function recalculateCustomers(
   });
 }
 
+function tabFromPathname(): AppTab {
+  if (typeof window === 'undefined') return 'home';
+  const clean = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+  if (clean === 'orders' || clean === 'customers' || clean === 'hisab') {
+    return clean;
+  }
+  return 'home';
+}
+
 export function useSolApp() {
   const [state, setState] = useState<SolPersistedState>(loadPersistedState);
-  const [activeTab, setActiveTab] = useState<AppTab>('home');
+  const [activeTab, setActiveTabState] = useState<AppTab>(tabFromPathname);
+
+  const setActiveTab = useCallback((nextTab: AppTab) => {
+    setActiveTabState(nextTab);
+    if (typeof window !== 'undefined') {
+      const targetPath = nextTab === 'home' ? '/' : `/${nextTab}`;
+      if (window.location.pathname !== targetPath) {
+        window.history.pushState({}, '', targetPath);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    const onPopState = () => {
+      setActiveTabState(tabFromPathname());
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
   const [overlayScreen, setOverlayScreen] = useState<OverlayScreen>('none');
   const [isVoiceSheetOpen, setIsVoiceSheetOpen] = useState(false);
   const [voicePrefillCustomer, setVoicePrefillCustomer] = useState<string | null>(null);
