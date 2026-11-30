@@ -1,9 +1,12 @@
 import React from 'react';
 import { Check, Undo2, Volume2, X } from 'lucide-react';
 import { ActiveBanner } from '../hooks/useSolApp';
+import { getTranslations } from '../services/i18n';
+import { SpokenLanguageCode } from '../types/sol';
 
 interface ConfirmationBannerProps {
   banner: ActiveBanner | null;
+  language: SpokenLanguageCode;
   onUndo: () => void;
   onDismiss: () => void;
   onReplay: (text: string) => void;
@@ -11,11 +14,13 @@ interface ConfirmationBannerProps {
 
 export const ConfirmationBanner: React.FC<ConfirmationBannerProps> = ({
   banner,
+  language,
   onUndo,
   onDismiss,
   onReplay,
 }) => {
   if (!banner) return null;
+  const t = getTranslations(language);
 
   return (
     <div
@@ -49,7 +54,7 @@ export const ConfirmationBanner: React.FC<ConfirmationBannerProps> = ({
             className="px-2.5 py-1 rounded-md bg-[#0D7377] hover:bg-[#0A5C5F] text-white text-[11px] font-semibold inline-flex items-center gap-1 transition-colors"
           >
             <Undo2 className="w-3 h-3" />
-            <span>Undo</span>
+            <span>{t.common.undo}</span>
           </button>
         )}
 

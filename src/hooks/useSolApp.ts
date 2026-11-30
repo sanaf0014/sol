@@ -315,8 +315,8 @@ export function useSolApp() {
   );
 
   const briefing = useMemo(
-    () => generateDailyBriefing(state.orders, state.customers),
-    [state.orders, state.customers]
+    () => generateDailyBriefing(state.orders, state.customers, state.profile.defaultLanguage),
+    [state.orders, state.customers, state.profile.defaultLanguage]
   );
 
   const playDailyBriefing = useCallback(() => {

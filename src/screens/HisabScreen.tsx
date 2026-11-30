@@ -4,6 +4,7 @@ import {
   Download,
   MessageCircle,
 } from 'lucide-react';
+import { getTranslations, translatePaymentMethod } from '../services/i18n';
 import { exportHisabCsv } from '../services/whatsappService';
 import {
   BusinessProfile,
@@ -49,6 +50,7 @@ export const HisabScreen: React.FC<HisabScreenProps> = ({
 }) => {
   const [filter, setFilter] = useState<LedgerFilter>('all');
   const [paymentMode, setPaymentMode] = useState<PaymentMethod>('Cash');
+  const t = getTranslations(profile.defaultLanguage);
 
   const customerLedgerEntries = useMemo(() => {
     return customers.map((c) => {
@@ -77,11 +79,13 @@ export const HisabScreen: React.FC<HisabScreenProps> = ({
     [customerLedgerEntries, filter]
   );
 
+  const activeMethodLabel = translatePaymentMethod(paymentMode, profile.defaultLanguage);
+
   return (
     <div className="flex flex-col w-full pt-4 pb-28 px-4 space-y-4">
       {/* Header + Settlement Mode + CSV Export */}
       <div className="flex items-center justify-between gap-2">
-        <h1 className="font-serif text-[26px] leading-tight text-[#0F2942]">Hisab</h1>
+        <h1 className="font-serif text-[26px] leading-tight text-[#0F2942]">{t.hisab.title}</h1>
 
         <div className="flex items-center gap-2">
           <div
@@ -100,7 +104,7 @@ export const HisabScreen: React.FC<HisabScreenProps> = ({
                     : 'text-[#64748B] hover:text-[#0F2942]'
                 }`}
               >
-                {m}
+                {m === 'Cash' ? t.hisab.cash : t.hisab.upi}
               </button>
             ))}
           </div>
@@ -109,12 +113,12 @@ export const HisabScreen: React.FC<HisabScreenProps> = ({
             type="button"
             onClick={() => {
               exportHisabCsv(customers, payments);
-              onNotify('Hisab CSV ledger exported.');
+              onNotify(t.hisab.csvExported);
             }}
             className="h-8 px-2.5 bg-white hover:bg-[#FAF9F7] border border-[#E6E4E0] rounded-lg flex items-center gap-1 text-[12px] font-medium text-[#0F2942] transition-colors"
           >
             <Download className="w-3.5 h-3.5 text-[#64748B]" />
-            <span>CSV</span>
+            <span>{t.hisab.csv}</span>
           </button>
         </div>
       </div>
@@ -127,7 +131,7 @@ export const HisabScreen: React.FC<HisabScreenProps> = ({
         <div className="flex items-baseline justify-between">
           <div>
             <span className="text-[11px] font-medium text-[#64748B] uppercase tracking-wider block">
-              Total Pending Balance
+              {t.hisab.totalPendingBalance}
             </span>
             <span className="font-serif text-[38px] leading-none tracking-tight text-[#0F2942] tabular-nums block mt-1.5">
               ₹{kpis.pendingHisab.toLocaleString('en-IN')}
@@ -137,35 +141,35 @@ export const HisabScreen: React.FC<HisabScreenProps> = ({
           {kpis.overdueCount > 0 && (
             <span className="text-[12px] text-[#B91C1C] font-medium inline-flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-[#B91C1C]" />
-              {kpis.overdueCount} overdue
+              {kpis.overdueCount} {t.hisab.overdue}
             </span>
           )}
         </div>
 
         <div className="pt-3.5 border-t border-[#E6E4E0] grid grid-cols-2 gap-4">
           <div>
-            <span className="text-[11px] text-[#64748B] block">Collected Today</span>
+            <span className="text-[11px] text-[#64748B] block">{t.hisab.collectedToday}</span>
             <span className="font-serif text-[20px] tracking-tight text-[#0D7377] tabular-nums font-medium">
               ₹{kpis.paidTodayTotal.toLocaleString('en-IN')}
             </span>
           </div>
           <div>
-            <span className="text-[11px] text-[#64748B] block">Cash vs. UPI</span>
+            <span className="text-[11px] text-[#64748B] block">{t.hisab.cashVsUpi}</span>
             <span className="text-[13px] text-[#0F2942] font-medium tabular-nums block mt-0.5">
-              ₹{kpis.paidTodayCash} Cash · ₹{kpis.paidTodayUpi} UPI
+              ₹{kpis.paidTodayCash} {t.hisab.cash} · ₹{kpis.paidTodayUpi} {t.hisab.upi}
             </span>
           </div>
         </div>
       </div>
 
       {/* Full-Width Filter Pills (Zero Clipping) */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
         {(
           [
-            { key: 'all', label: `All (${counts.all})` },
-            { key: 'pending', label: `Pending (${counts.pending})` },
-            { key: 'partial', label: `Partial (${counts.partial})` },
-            { key: 'settled', label: `Settled (${counts.settled})` },
+            { key: 'all', label: `${t.hisab.all} (${counts.all})` },
+            { key: 'pending', label: `${t.hisab.pending} (${counts.pending})` },
+            { key: 'partial', label: `${t.hisab.partial} (${counts.partial})` },
+            { key: 'settled', label: `${t.hisab.settled} (${counts.settled})` },
           ] as Array<{ key: LedgerFilter; label: string }>
         ).map((tab) => {
           const active = filter === tab.key;
@@ -174,7 +178,7 @@ export const HisabScreen: React.FC<HisabScreenProps> = ({
               key={tab.key}
               type="button"
               onClick={() => setFilter(tab.key)}
-              className={`px-3.5 py-1.5 rounded-full text-[12px] font-medium whitespace-nowrap border transition-colors ${
+              className={`px-3 py-1.5 rounded-full text-[12px] font-medium whitespace-nowrap border transition-colors ${
                 active
                   ? 'bg-[#0D7377] text-white border-[#0D7377]'
                   : 'bg-white text-[#64748B] border-[#E6E4E0] hover:text-[#0F2942]'
@@ -214,15 +218,17 @@ export const HisabScreen: React.FC<HisabScreenProps> = ({
                   </div>
 
                   <p className="text-[12px] text-[#64748B] mt-0.5 flex items-center gap-1.5">
-                    <span>Billed ₹{customer.totalBilled} · Paid ₹{customer.totalPaid}</span>
+                    <span>
+                      {t.hisab.billed} ₹{customer.totalBilled} · {t.hisab.paid} ₹{customer.totalPaid}
+                    </span>
                     {isOverdue && (
                       <span className="inline-flex items-center gap-1 text-[#B91C1C] font-medium">
                         · <span className="w-1.5 h-1.5 rounded-full bg-[#B91C1C]" />
-                        Overdue {customer.overdueDays}d
+                        {t.hisab.overdueDays(customer.overdueDays)}
                       </span>
                     )}
                     {!isOverdue && status === 'partial' && (
-                      <span className="text-[#B45309] font-medium">· Partial</span>
+                      <span className="text-[#B45309] font-medium">· {t.hisab.partial}</span>
                     )}
                   </p>
                 </div>
@@ -247,8 +253,8 @@ export const HisabScreen: React.FC<HisabScreenProps> = ({
                     }
                     className="min-h-[38px] bg-[#0D7377] hover:bg-[#0A5C5F] text-white rounded-lg flex items-center justify-center gap-1.5 px-3 text-[12px] font-semibold transition-colors"
                   >
-                    <MessageCircle className="w-3.5 h-3.5" />
-                    <span>WhatsApp UPI</span>
+                    <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">{t.hisab.whatsappUpi}</span>
                   </button>
 
                   <button
@@ -258,8 +264,8 @@ export const HisabScreen: React.FC<HisabScreenProps> = ({
                     }
                     className="min-h-[38px] bg-white hover:bg-[#FAF9F7] border border-[#E6E4E0] text-[#0F2942] rounded-lg flex items-center justify-center gap-1.5 px-3 text-[12px] font-medium transition-colors"
                   >
-                    <Check className="w-3.5 h-3.5 text-[#0D7377]" />
-                    <span>Mark {paymentMode} Paid</span>
+                    <Check className="w-3.5 h-3.5 text-[#0D7377] shrink-0" />
+                    <span className="truncate">{t.hisab.markPaid(activeMethodLabel)}</span>
                   </button>
                 </div>
               ) : null}
@@ -271,7 +277,7 @@ export const HisabScreen: React.FC<HisabScreenProps> = ({
       {/* Clean Hairline Payment Log */}
       <div className="bg-white rounded-xl p-4 border border-[#E6E4E0]">
         <div className="flex items-center justify-between pb-2.5 border-b border-[#E6E4E0]">
-          <h2 className="text-[14px] font-semibold text-[#0F2942]">Recent Payment Log</h2>
+          <h2 className="text-[14px] font-semibold text-[#0F2942]">{t.hisab.recentPaymentLog}</h2>
           <span className="text-[11px] text-[#64748B]">{profile.upiId}</span>
         </div>
 
@@ -283,7 +289,10 @@ export const HisabScreen: React.FC<HisabScreenProps> = ({
             >
               <div className="min-w-0">
                 <span className="font-medium text-[#0F2942]">{p.customerName}</span>
-                <span className="text-[#64748B]"> · {p.method} · {p.timeLabel}</span>
+                <span className="text-[#64748B]">
+                  {' '}
+                  · {translatePaymentMethod(p.method, profile.defaultLanguage)} · {p.timeLabel}
+                </span>
               </div>
               <span className="font-serif text-[15px] text-[#0D7377] tabular-nums font-medium shrink-0">
                 +₹{p.amount}

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { Check, Copy, ExternalLink, QrCode, X } from 'lucide-react';
+import { getTranslations } from '../services/i18n';
 import {
   buildUpiUri,
   buildWhatsAppReminderMessage,
@@ -21,6 +22,7 @@ export const WhatsAppPreviewSheet: React.FC<WhatsAppPreviewSheetProps> = ({
 }) => {
   const [qrSvg, setQrSvg] = useState<string>('');
   const [copied, setCopied] = useState(false);
+  const t = getTranslations(profile.defaultLanguage);
 
   useEffect(() => {
     if (!draft) {
@@ -104,7 +106,7 @@ export const WhatsAppPreviewSheet: React.FC<WhatsAppPreviewSheetProps> = ({
         <div className="flex items-start justify-between gap-3 border-b border-[#E6E4E0] pb-3.5">
           <div>
             <span className="text-[11px] font-medium uppercase tracking-wider text-[#64748B] block">
-              Payment Reminder Preview
+              {t.whatsapp.previewTitle}
             </span>
             <h2 className="font-serif text-[22px] text-[#0F2942] leading-snug mt-0.5">
               {draft.customerName}
@@ -126,7 +128,7 @@ export const WhatsAppPreviewSheet: React.FC<WhatsAppPreviewSheetProps> = ({
         <div className="bg-[#FAF9F7] border border-[#E6E4E0] rounded-xl p-4 flex items-center justify-between gap-4">
           <div className="space-y-1 min-w-0">
             <span className="text-[11px] font-medium uppercase tracking-wider text-[#64748B] block">
-              UPI Collect Amount
+              {t.whatsapp.upiCollectAmount}
             </span>
             <span className="font-serif text-[32px] leading-none tracking-tight tabular-nums text-[#0F2942] block">
               ₹{draft.pendingAmount.toLocaleString('en-IN')}
@@ -136,7 +138,7 @@ export const WhatsAppPreviewSheet: React.FC<WhatsAppPreviewSheetProps> = ({
             </span>
             <span className="inline-flex items-center gap-1 text-[11px] text-[#0D7377] font-medium">
               <QrCode className="w-3.5 h-3.5" />
-              Scannable BHIM / GPay QR
+              {t.whatsapp.scannableQr}
             </span>
           </div>
 
@@ -148,14 +150,14 @@ export const WhatsAppPreviewSheet: React.FC<WhatsAppPreviewSheetProps> = ({
           )}
         </div>
 
-        {/* Exact English WhatsApp Message Bubble */}
+        {/* WhatsApp Message Bubble */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-medium uppercase tracking-wider text-[#64748B]">
-              English WhatsApp Message
+              {t.whatsapp.messageHeader}
             </span>
             <span className="text-[11px] text-[#64748B]">
-              {draft.phone ? `+91 ${draft.phone}` : 'Opens Contact Picker'}
+              {draft.phone ? `+91 ${draft.phone}` : t.whatsapp.opensContactPicker}
             </span>
           </div>
           <pre className="whitespace-pre-wrap font-sans text-[13px] leading-relaxed text-[#0F2942] bg-[#FAF9F7] border border-[#E6E4E0] rounded-xl p-3.5">
@@ -173,12 +175,12 @@ export const WhatsAppPreviewSheet: React.FC<WhatsAppPreviewSheetProps> = ({
             {copied ? (
               <>
                 <Check className="w-4 h-4 text-[#0D7377]" />
-                <span>Copied Text</span>
+                <span>{t.whatsapp.copiedText}</span>
               </>
             ) : (
               <>
                 <Copy className="w-4 h-4 text-[#64748B]" />
-                <span>Copy Message</span>
+                <span>{t.whatsapp.copyMessage}</span>
               </>
             )}
           </button>
@@ -190,7 +192,7 @@ export const WhatsAppPreviewSheet: React.FC<WhatsAppPreviewSheetProps> = ({
             onClick={onClose}
             className="min-h-[44px] px-3.5 py-2.5 rounded-lg bg-[#0D7377] hover:bg-[#0A5C5F] text-white text-[13px] font-semibold flex items-center justify-center gap-1.5 transition-colors"
           >
-            <span>Open WhatsApp</span>
+            <span>{t.whatsapp.openWhatsApp}</span>
             <ExternalLink className="w-4 h-4" />
           </a>
         </div>

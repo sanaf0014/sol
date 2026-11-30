@@ -8,9 +8,16 @@ import {
   Send,
 } from 'lucide-react';
 import {
+  getTranslations,
+  translateGarmentName,
+  translateOrderStatus,
+  translatePaymentMethod,
+} from '../services/i18n';
+import {
   Customer,
   Order,
   Payment,
+  SpokenLanguageCode,
   WhatsAppReminderDraft,
 } from '../types/sol';
 
@@ -18,6 +25,7 @@ interface CustomersScreenProps {
   customers: Customer[];
   orders: Order[];
   payments: Payment[];
+  language: SpokenLanguageCode;
   selectedCustomerId: string | null;
   onSelectCustomer: (id: string | null) => void;
   onUpdateCustomerPhone: (customerId: string, phone: string) => void;
@@ -33,6 +41,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({
   customers,
   orders,
   payments,
+  language,
   selectedCustomerId,
   onSelectCustomer,
   onUpdateCustomerPhone,
@@ -45,6 +54,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({
   const [filter, setFilter] = useState<CustomerFilter>('all');
   const [editingPhoneForId, setEditingPhoneForId] = useState<string | null>(null);
   const [phoneInput, setPhoneInput] = useState('');
+  const t = getTranslations(language);
 
   const totalActiveUdhar = useMemo(
     () => customers.reduce((s, c) => s + c.balance, 0),
@@ -103,9 +113,9 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({
     <div className="flex flex-col w-full pt-4 pb-28 px-4 space-y-4">
       {/* Header */}
       <div className="flex items-baseline justify-between">
-        <h1 className="font-serif text-[26px] leading-tight text-[#0F2942]">Customers</h1>
+        <h1 className="font-serif text-[26px] leading-tight text-[#0F2942]">{t.customers.title}</h1>
         <span className="text-[12px] text-[#64748B] tabular-nums">
-          {customers.length} accounts · ₹{totalActiveUdhar.toLocaleString('en-IN')} due
+          {customers.length} {t.customers.accounts} · ₹{totalActiveUdhar.toLocaleString('en-IN')} {t.customers.due}
         </span>
       </div>
 
@@ -117,7 +127,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search flat, name, or phone..."
+            placeholder={t.customers.searchPlaceholder}
             className="w-full bg-white text-[#0F2942] placeholder:text-[#64748B] text-[13px] pl-10 pr-10 py-2.5 rounded-lg border border-[#E6E4E0] focus:outline-none focus:border-[#0D7377]"
           />
           <button
@@ -133,10 +143,10 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           {(
             [
-              { key: 'all', label: `All (${customers.length})` },
-              { key: 'udhar', label: `Due (${udharCount})` },
-              { key: 'apartment', label: 'Apartment' },
-              { key: 'frequent', label: 'Frequent' },
+              { key: 'all', label: `${t.customers.all} (${customers.length})` },
+              { key: 'udhar', label: `${t.customers.dueFilter} (${udharCount})` },
+              { key: 'apartment', label: t.customers.apartment },
+              { key: 'frequent', label: t.customers.frequent },
             ] as Array<{ key: CustomerFilter; label: string }>
           ).map((item) => {
             const active = filter === item.key;
@@ -145,7 +155,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({
                 key={item.key}
                 type="button"
                 onClick={() => setFilter(item.key)}
-                className={`px-3 py-1.5 rounded-full text-[12px] font-medium shrink-0 border transition-colors ${
+                className={`px-2.5 py-1.5 rounded-full text-[12px] font-medium shrink-0 border transition-colors ${
                   active
                     ? 'bg-[#0D7377] text-white border-[#0D7377]'
                     : 'bg-white text-[#64748B] border-[#E6E4E0] hover:text-[#0F2942]'
@@ -175,7 +185,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({
                   {selectedCustomer.apartment}
                   {selectedCustomer.phone
                     ? ` · +91 ${selectedCustomer.phone}`
-                    : ' · No phone'}
+                    : ` · ${t.customers.noPhone}`}
                 </span>
                 <button
                   type="button"
@@ -189,7 +199,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({
                   className="text-[#0D7377] hover:underline inline-flex items-center gap-0.5 font-medium"
                 >
                   <Edit3 className="w-3 h-3" />
-                  <span>{selectedCustomer.phone ? 'Edit' : 'Add'}</span>
+                  <span>{selectedCustomer.phone ? t.customers.edit : t.customers.add}</span>
                 </button>
               </div>
             </div>
@@ -197,7 +207,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({
             <div className="flex items-start gap-2 shrink-0">
               <div className="text-right">
                 <span className="text-[10px] font-medium uppercase text-[#64748B] block">
-                  Balance
+                  {t.customers.balance}
                 </span>
                 <span className="font-serif text-[22px] tracking-tight tabular-nums text-[#0F2942]">
                   ₹{selectedCustomer.balance}
@@ -220,7 +230,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({
                 type="tel"
                 value={phoneInput}
                 onChange={(e) => setPhoneInput(e.target.value)}
-                placeholder="10-digit mobile e.g. 9840123456"
+                placeholder={t.customers.phonePlaceholder}
                 className="flex-1 bg-[#FAF9F7] border border-[#E6E4E0] rounded-lg px-3 py-1.5 text-[13px] tabular-nums focus:outline-none focus:border-[#0D7377]"
               />
               <button
@@ -228,7 +238,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({
                 onClick={() => handleSavePhone(selectedCustomer.id)}
                 className="px-3 py-1.5 rounded-lg bg-[#0D7377] text-white text-[12px] font-semibold"
               >
-                Save
+                {t.customers.save}
               </button>
             </div>
           )}
@@ -241,7 +251,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({
                 className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border border-[#E6E4E0] bg-white hover:bg-[#FAF9F7] text-[#0F2942] min-h-[40px]"
               >
                 <Phone className="w-3.5 h-3.5 text-[#64748B]" />
-                <span className="text-[12px] font-medium">Call</span>
+                <span className="text-[12px] font-medium">{t.customers.call}</span>
               </a>
             ) : (
               <button
@@ -256,7 +266,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({
                 className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border border-[#E6E4E0] bg-white hover:bg-[#FAF9F7] text-[#0F2942] min-h-[40px]"
               >
                 <Phone className="w-3.5 h-3.5 text-[#64748B]" />
-                <span className="text-[12px] font-medium">Call</span>
+                <span className="text-[12px] font-medium">{t.customers.call}</span>
               </button>
             )}
 
@@ -271,10 +281,10 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({
                   itemsSummary: selectedCustomer.lastActivityLabel,
                 })
               }
-              className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border border-[#E6E4E0] bg-white hover:bg-[#FAF9F7] text-[#0F2942] min-h-[40px]"
+              className="flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg border border-[#E6E4E0] bg-white hover:bg-[#FAF9F7] text-[#0F2942] min-h-[40px]"
             >
               <Send className="w-3.5 h-3.5 text-[#64748B]" />
-              <span className="text-[12px] font-medium">WhatsApp</span>
+              <span className="text-[12px] font-medium truncate">{t.customers.whatsapp}</span>
             </button>
 
             <button
@@ -283,7 +293,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({
               className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-[#0D7377] hover:bg-[#0A5C5F] text-white min-h-[40px]"
             >
               <Mic className="w-3.5 h-3.5" />
-              <span className="text-[12px] font-semibold">Order</span>
+              <span className="text-[12px] font-semibold">{t.customers.order}</span>
             </button>
           </div>
 
@@ -291,14 +301,14 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({
           <div className="divide-y divide-[#E6E4E0] pt-1 border-t border-[#E6E4E0]">
             <div className="flex items-center justify-between py-2">
               <span className="text-[11px] font-medium uppercase text-[#64748B] tracking-wider">
-                History
+                {t.customers.history}
               </span>
               <button
                 type="button"
                 onClick={onOpenHisabTab}
                 className="text-[12px] text-[#0D7377] font-medium hover:underline"
               >
-                Open Hisab →
+                {t.customers.openHisab}
               </button>
             </div>
 
@@ -308,8 +318,12 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({
                 className="flex items-center justify-between py-2.5 text-[13px]"
               >
                 <span className="text-[#0F2942] truncate pr-3">
-                  {ord.items.map((i) => `${i.quantity} ${i.name}`).join(', ')}{' '}
-                  <span className="text-[#64748B] text-[12px]">· {ord.status}</span>
+                  {ord.items
+                    .map((i) => `${i.quantity} ${translateGarmentName(i.name, language)}`)
+                    .join(', ')}{' '}
+                  <span className="text-[#64748B] text-[12px]">
+                    · {translateOrderStatus(ord.status, language)}
+                  </span>
                 </span>
                 <span className="font-serif text-[15px] text-[#0F2942] tabular-nums shrink-0">
                   ₹{ord.totalAmount}
@@ -323,7 +337,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({
                 className="flex items-center justify-between py-2.5 text-[12px]"
               >
                 <span className="text-[#64748B]">
-                  {pay.method} received · {pay.timeLabel}
+                  {translatePaymentMethod(pay.method, language)} {t.customers.received} · {pay.timeLabel}
                 </span>
                 <span className="font-serif text-[15px] font-medium text-[#0D7377] tabular-nums">
                   -₹{pay.amount}
@@ -364,14 +378,14 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({
                   ₹{cust.balance}
                 </span>
                 {cust.balance === 0 ? (
-                  <span className="text-[11px] text-[#64748B]">Settled</span>
+                  <span className="text-[11px] text-[#64748B]">{t.customers.settled}</span>
                 ) : cust.isOverdue ? (
                   <span className="text-[11px] text-[#B91C1C] font-medium inline-flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-[#B91C1C]" />
-                    Overdue
+                    {t.customers.overdue}
                   </span>
                 ) : (
-                  <span className="text-[11px] text-[#B45309]">Due</span>
+                  <span className="text-[11px] text-[#B45309]">{t.customers.dueFilter}</span>
                 )}
               </div>
             </button>

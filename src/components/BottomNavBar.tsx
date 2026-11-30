@@ -1,18 +1,23 @@
 import React from 'react';
 import { Mic, ReceiptText, Shirt, Store, Users } from 'lucide-react';
-import { AppTab } from '../types/sol';
+import { getTranslations } from '../services/i18n';
+import { AppTab, SpokenLanguageCode } from '../types/sol';
 
 interface BottomNavBarProps {
   activeTab: AppTab;
+  language: SpokenLanguageCode;
   onSelectTab: (tab: AppTab) => void;
   onOpenVoiceSheet: () => void;
 }
 
 export const BottomNavBar: React.FC<BottomNavBarProps> = ({
   activeTab,
+  language,
   onSelectTab,
   onOpenVoiceSheet,
 }) => {
+  const t = getTranslations(language);
+
   const navBtnClass = (tab: AppTab) =>
     `flex flex-col items-center justify-center min-w-[48px] min-h-[48px] flex-1 transition-colors gap-1 relative ${
       activeTab === tab ? 'text-[#0D7377] font-semibold' : 'text-[#64748B] hover:text-[#0F2942]'
@@ -34,7 +39,7 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
             <span className="absolute top-0 w-6 h-[2px] bg-[#0D7377] rounded-full" />
           )}
           <Store className="w-[19px] h-[19px]" strokeWidth={activeTab === 'home' ? 2.1 : 1.75} />
-          <span className="text-[10px] tracking-tight">Home</span>
+          <span className="text-[10px] tracking-tight truncate max-w-full px-0.5">{t.tabs.home}</span>
         </button>
 
         <button
@@ -47,7 +52,7 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
             <span className="absolute top-0 w-6 h-[2px] bg-[#0D7377] rounded-full" />
           )}
           <Shirt className="w-[19px] h-[19px]" strokeWidth={activeTab === 'orders' ? 2.1 : 1.75} />
-          <span className="text-[10px] tracking-tight">Orders</span>
+          <span className="text-[10px] tracking-tight truncate max-w-full px-0.5">{t.tabs.orders}</span>
         </button>
 
         {/* Single Signature Teal Focal Point: Floating Mic Button */}
@@ -61,7 +66,7 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
             <Mic className="w-6 h-6 text-white" strokeWidth={2} />
           </button>
           <span className="text-[10px] text-[#0D7377] font-semibold mt-0.5 leading-none">
-            Speak
+            {t.tabs.speak}
           </span>
         </div>
 
@@ -75,7 +80,7 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
             <span className="absolute top-0 w-6 h-[2px] bg-[#0D7377] rounded-full" />
           )}
           <Users className="w-[19px] h-[19px]" strokeWidth={activeTab === 'customers' ? 2.1 : 1.75} />
-          <span className="text-[10px] tracking-tight">Customers</span>
+          <span className="text-[10px] tracking-tight truncate max-w-full px-0.5">{t.tabs.customers}</span>
         </button>
 
         <button
@@ -88,7 +93,7 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
             <span className="absolute top-0 w-6 h-[2px] bg-[#0D7377] rounded-full" />
           )}
           <ReceiptText className="w-[19px] h-[19px]" strokeWidth={activeTab === 'hisab' ? 2.1 : 1.75} />
-          <span className="text-[10px] tracking-tight">Hisab</span>
+          <span className="text-[10px] tracking-tight truncate max-w-full px-0.5">{t.tabs.hisab}</span>
         </button>
       </div>
     </nav>

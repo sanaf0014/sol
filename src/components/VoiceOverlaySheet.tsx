@@ -13,6 +13,12 @@ import { useSpeechRecognition } from '../hooks/useSpeechRecognition';
 import { SAMPLE_VOICE_COMMANDS, SUPPORTED_LANGUAGES } from '../services/demoSeed';
 import { isGeminiConfigured, parseMultilingualVoiceIntent } from '../services/geminiVoiceService';
 import {
+  getTranslations,
+  translateDueTimeLabel,
+  translateGarmentName,
+  translatePaymentMethod,
+} from '../services/i18n';
+import {
   applyMultiTurnVoiceEdit,
   canCommitVoiceIntent,
   isSpokenConfirmPhrase,
@@ -70,6 +76,7 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
   const [cardPulseKey, setCardPulseKey] = useState(0);
 
   const geminiReady = isGeminiConfigured();
+  const t = getTranslations(profile.defaultLanguage);
   const currentLang =
     SUPPORTED_LANGUAGES.find((l) => l.code === profile.defaultLanguage) ?? SUPPORTED_LANGUAGES[0];
 
@@ -389,18 +396,18 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
               </button>
               <div>
                 <h2 className="text-[15px] font-semibold text-[#0F2942] leading-tight">
-                  Voice Assistant
+                  {t.voice.title}
                 </h2>
                 <p
                   data-testid="active-recognizer-locale"
                   className="text-[12px] text-[#64748B] mt-0.5"
                 >
                   {isListening
-                    ? `Listening in ${currentLang.englishName} (${recognizerLocale})`
+                    ? t.voice.listeningIn(currentLang.nativeName, recognizerLocale)
                     : isParsing
-                      ? `Parsing ${currentLang.englishName} (${recognizerLocale})…`
-                      : `Listening in ${currentLang.englishName} (${recognizerLocale}) → English`}
-                  {!geminiReady ? ' · Local Mode' : ''}
+                      ? t.voice.parsingIn(currentLang.nativeName, recognizerLocale)
+                      : t.voice.readyIn(currentLang.nativeName, recognizerLocale)}
+                  {!geminiReady ? t.voice.localMode : ''}
                 </p>
               </div>
             </div>
@@ -415,7 +422,7 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
             </button>
           </div>
 
-          {/* 6 Spoken Input Languages */}
+          {/* 3 Spoken & UI Languages */}
           <div className="mt-3 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
             {SUPPORTED_LANGUAGES.map((lang) => {
               const active = lang.code === profile.defaultLanguage;
@@ -452,9 +459,9 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
               <button
                 type="button"
                 onClick={handleTapMic}
-                className="px-2.5 py-1 rounded-md bg-[#FAF9F7] text-[11px] font-semibold text-[#0F2942] border border-[#E6E4E0]"
+                className="px-2.5 py-1 rounded-md bg-[#FAF9F7] text-[11px] font-semibold text-[#0F2942] border border-[#E6E4E0] shrink-0"
               >
-                Retry
+                {t.voice.retry}
               </button>
             </div>
           )}
@@ -467,15 +474,15 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
                 onClick={handleTapMic}
                 className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#0D7377] hover:underline"
               >
-                <Mic className="w-3.5 h-3.5" />
+                <Mic className="w-3.5 h-3.5 shrink-0" />
                 <span>
                   {isListening
-                    ? `Listening in ${currentLang.englishName} (${recognizerLocale}) · Tap to finish`
-                    : `Tap to speak in ${currentLang.englishName} (${recognizerLocale})`}
+                    ? t.voice.tapToFinish(currentLang.nativeName, recognizerLocale)
+                    : t.voice.tapToSpeak(currentLang.nativeName, recognizerLocale)}
                 </span>
               </button>
 
-              <div className="flex items-center justify-center gap-1 h-4" aria-hidden="true">
+              <div className="flex items-center justify-center gap-1 h-4 shrink-0" aria-hidden="true">
                 {[0, 120, 240, 80, 200, 150].map((delay, i) => (
                   <span
                     key={i}
@@ -489,12 +496,12 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
             </div>
 
             <p className="font-serif italic text-[18px] leading-snug text-[#0F2942] text-center px-1">
-              “{interimTranscript || parsedResult?.rawTranscript || 'Tap mic or select a sample voice command…'}”
+              “{interimTranscript || parsedResult?.rawTranscript || t.voice.emptyTranscript}”
             </p>
 
             {parsedResult && parsedResult.phoneticFixes.length > 0 && (
               <p className="text-[11px] text-[#64748B] text-center">
-                Normalized:{' '}
+                {t.voice.normalized}{' '}
                 <span className="text-[#0F2942] font-medium">
                   {parsedResult.phoneticFixes.join(', ')}
                 </span>
@@ -502,7 +509,7 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
             )}
           </div>
 
-          {/* Uncluttered English Confirmation Card */}
+          {/* Uncluttered Confirmation Card */}
           {parsedResult && (
             <div
               key={cardPulseKey}
@@ -511,8 +518,8 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
                   {parsedResult.isMultiTurnUpdate
-                    ? 'Updated Confirmation Card'
-                    : `Confirmation · ${parsedResult.intent.replace('_', ' ')}`}
+                    ? t.voice.updatedConfirmation
+                    : `${t.voice.confirmation} · ${parsedResult.intent.replace('_', ' ')}`}
                 </span>
 
                 <button
@@ -521,7 +528,7 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
                   className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#FAF9F7] border border-[#E6E4E0] text-[11px] font-semibold text-[#0F2942]"
                 >
                   <Edit3 className="w-3 h-3 text-[#0D7377]" />
-                  <span>{isEditingFields ? 'Done' : 'Edit'}</span>
+                  <span>{isEditingFields ? t.voice.done : t.voice.edit}</span>
                 </button>
               </div>
 
@@ -547,7 +554,7 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
                         : 'bg-[#FAF9F7] border-[#E6E4E0]'
                     }`}
                   >
-                    <span className="text-[11px] text-[#64748B] block">Customer</span>
+                    <span className="text-[11px] text-[#64748B] block">{t.voice.customer}</span>
                     {isEditingFields ? (
                       <input
                         type="text"
@@ -561,16 +568,16 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
                             data: { ...c.data, customerName: e.target.value },
                           }))
                         }
-                        placeholder="Customer name"
+                        placeholder={t.voice.selectCustomer}
                         className="mt-1 w-full px-2 py-1 rounded bg-white border border-[#E6E4E0] text-[12px] text-[#0F2942]"
                       />
                     ) : (
                       <span className="text-[14px] font-semibold text-[#0F2942] mt-0.5 block truncate">
-                        {parsedResult.data.customerName || 'Select customer'}
+                        {parsedResult.data.customerName || t.voice.selectCustomer}
                       </span>
                     )}
                     <span className="text-[11px] text-[#64748B] block truncate mt-0.5">
-                      {parsedResult.data.flat || 'Select flat'}
+                      {parsedResult.data.flat || t.voice.selectFlat}
                     </span>
                   </div>
 
@@ -578,21 +585,32 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
                   <div className="bg-[#FAF9F7] border border-[#E6E4E0] p-3 rounded-lg">
                     <span className="text-[11px] text-[#64748B] block">
                       {parsedResult.intent === 'RECORD_PAYMENT'
-                        ? 'Method'
+                        ? t.voice.method
                         : parsedResult.intent === 'SEND_REMINDER'
-                          ? 'Action'
-                          : 'Items'}
+                          ? t.voice.action
+                          : t.voice.items}
                     </span>
                     <span className="text-[13px] font-semibold text-[#0F2942] mt-0.5 line-clamp-2">
                       {parsedResult.intent === 'RECORD_PAYMENT'
-                        ? `${parsedResult.data.paymentMethod ?? 'Cash'} Payment`
+                        ? t.voice.paymentLabel(
+                            translatePaymentMethod(
+                              parsedResult.data.paymentMethod ?? 'Cash',
+                              profile.defaultLanguage
+                            )
+                          )
                         : parsedResult.intent === 'SEND_REMINDER'
-                          ? 'WhatsApp + UPI QR'
+                          ? t.voice.whatsappUpiQr
                           : parsedResult.data.items.length > 0
                             ? parsedResult.data.items
-                                .map((i) => `${i.quantity} × ${i.name}`)
+                                .map(
+                                  (i) =>
+                                    `${i.quantity} × ${translateGarmentName(
+                                      i.name,
+                                      profile.defaultLanguage
+                                    )}`
+                                )
                                 .join(', ')
-                            : 'Select items below'}
+                            : t.voice.selectItemsBelow}
                     </span>
                   </div>
 
@@ -605,14 +623,14 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
                     }`}
                   >
                     <span className="text-[11px] text-[#64748B] block">
-                      {missingAmount ? 'Confirm Amount' : 'Amount'}
+                      {missingAmount ? t.voice.confirmAmount : t.voice.amount}
                     </span>
                     {isEditingFields ? (
                       <input
                         type="number"
                         value={parsedResult.data.amount ?? ''}
                         onChange={(e) => applyAmountValue(Math.max(0, Number(e.target.value)))}
-                        placeholder="₹ Amount"
+                        placeholder="₹"
                         className="mt-1 w-full px-2 py-1 rounded bg-white border border-[#E6E4E0] text-[12px] text-[#0F2942] tabular-nums"
                       />
                     ) : (
@@ -620,10 +638,10 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
                         ₹{parsedResult.data.amount ?? 0}{' '}
                         <span className="font-sans text-[11px] font-medium text-[#64748B]">
                           {parsedResult.intent === 'RECORD_PAYMENT'
-                            ? 'Rec’d'
+                            ? t.voice.received
                             : parsedResult.data.markPaidNow
-                              ? 'Paid'
-                              : 'Due'}
+                              ? t.voice.paid
+                              : t.voice.due}
                         </span>
                       </span>
                     )}
@@ -637,9 +655,12 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
                         : 'bg-[#FAF9F7] border-[#E6E4E0]'
                     }`}
                   >
-                    <span className="text-[11px] text-[#64748B] block">Delivery</span>
+                    <span className="text-[11px] text-[#64748B] block">{t.voice.delivery}</span>
                     <span className="text-[13px] font-semibold text-[#0F2942] mt-0.5 block truncate">
-                      {parsedResult.data.dueTimeLabel || 'Tomorrow, 6:00 PM'}
+                      {translateDueTimeLabel(
+                        parsedResult.data.dueTimeLabel || 'Tomorrow, 6:00 PM',
+                        profile.defaultLanguage
+                      )}
                     </span>
                   </div>
                 </div>
@@ -651,7 +672,7 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-1.5">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
-                Try Sample Voice Command
+                {t.voice.trySample}
               </span>
               <div className="flex flex-wrap items-center gap-1.5">
                 <button
@@ -689,7 +710,7 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
                   }
                   className="text-[11px] font-medium px-2 py-0.5 rounded bg-white border border-[#E6E4E0] text-[#B45309]"
                 >
-                  Missing ₹
+                  {t.voice.missingAmount}
                 </button>
                 <button
                   type="button"
@@ -698,7 +719,7 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
                   }
                   className="text-[11px] font-medium px-2 py-0.5 rounded bg-white border border-[#E6E4E0] text-[#64748B] hover:text-[#0F2942]"
                 >
-                  Street Noise ({failedAttempts}/2)
+                  {t.voice.streetNoise} ({failedAttempts}/2)
                 </button>
               </div>
             </div>
@@ -733,7 +754,7 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
                 type="text"
                 value={customTestPhrase}
                 onChange={(e) => setCustomTestPhrase(e.target.value)}
-                placeholder="Type any 6-language phrase (or 'Save') to test…"
+                placeholder={t.voice.customPlaceholder}
                 className="flex-1 bg-white border border-[#E6E4E0] rounded-lg px-3 py-2 text-[12px] text-[#0F2942] placeholder:text-[#64748B] focus:outline-none focus:border-[#0D7377]"
               />
               <button
@@ -743,7 +764,7 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
                 className="px-3 py-2 rounded-lg bg-white hover:bg-[#FAF9F7] disabled:opacity-40 border border-[#E6E4E0] text-[12px] font-semibold text-[#0D7377] inline-flex items-center gap-1"
               >
                 <Send className="w-3.5 h-3.5" />
-                <span>Run</span>
+                <span>{t.voice.run}</span>
               </button>
             </form>
           </div>
@@ -758,12 +779,10 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
           >
             <div className="flex items-center justify-between">
               <span className="text-[12px] font-medium text-[#0F2942]">
-                {failedAttempts >= 2
-                  ? '2 voice tries reached — tap to complete:'
-                  : 'Quick-tap fallback:'}
+                {failedAttempts >= 2 ? t.voice.twoTriesReached : t.voice.quickTapFallback}
               </span>
               <span className="text-[11px] font-medium text-[#64748B]">
-                Try {Math.min(2, Math.max(1, failedAttempts || 1))} of 2
+                {t.voice.tryOfTwo(Math.min(2, Math.max(1, failedAttempts || 1)))}
               </span>
             </div>
 
@@ -773,14 +792,14 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
                 onClick={() => applyQuickItemPill('Shirts', 'Iron', 5, profile.rates.shirt)}
                 className="bg-white hover:bg-[#E8F5F5] px-2.5 py-1.5 rounded-lg text-[12px] font-medium text-[#0F2942] border border-[#E6E4E0]"
               >
-                + 5 Shirts
+                {t.voice.quickFiveShirts}
               </button>
               <button
                 type="button"
                 onClick={() => applyQuickItemPill('Sarees', 'Roll Press', 2, profile.rates.saree)}
                 className="bg-white hover:bg-[#E8F5F5] px-2.5 py-1.5 rounded-lg text-[12px] font-medium text-[#0F2942] border border-[#E6E4E0]"
               >
-                + 2 Sarees
+                {t.voice.quickTwoSarees}
               </button>
               <button
                 type="button"
@@ -794,14 +813,14 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
                 onClick={() => applyQuickTime('today', 'Today Evening, 6:00 PM')}
                 className="bg-white hover:bg-[#E8F5F5] px-2.5 py-1.5 rounded-lg text-[12px] font-medium text-[#0F2942] border border-[#E6E4E0]"
               >
-                Today Evening
+                {t.voice.quickTodayEvening}
               </button>
               <button
                 type="button"
                 onClick={() => applyQuickTime('tomorrow', 'Tomorrow Morning, 9:00 AM')}
                 className="bg-white hover:bg-[#E8F5F5] px-2.5 py-1.5 rounded-lg text-[12px] font-medium text-[#0F2942] border border-[#E6E4E0]"
               >
-                Tomorrow Morning
+                {t.voice.quickTomorrowMorning}
               </button>
               <button
                 type="button"
@@ -813,7 +832,7 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
                 }
                 className="bg-white hover:bg-[#E8F5F5] px-2.5 py-1.5 rounded-lg text-[12px] font-medium text-[#0D7377] border border-[#E6E4E0]"
               >
-                Cash Paid
+                {t.voice.cashPaid}
               </button>
               <button
                 type="button"
@@ -825,7 +844,7 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
                 }
                 className="bg-white hover:bg-[#E8F5F5] px-2.5 py-1.5 rounded-lg text-[12px] font-medium text-[#0F2942] border border-[#E6E4E0]"
               >
-                Mark Udhar
+                {t.voice.markUdhar}
               </button>
             </div>
 
@@ -853,7 +872,7 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
                 className="h-9 rounded-lg bg-white border border-[#E6E4E0] text-[12px] font-medium text-[#64748B] hover:text-[#0F2942] flex items-center justify-center gap-1"
               >
                 <Edit3 className="w-3.5 h-3.5" />
-                <span>Pad</span>
+                <span>{t.voice.pad}</span>
               </button>
             </div>
 
@@ -861,7 +880,7 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
               <div className="pt-1 space-y-1.5">
                 <div className="flex items-center justify-between bg-white border border-[#E6E4E0] rounded-lg px-3 py-1.5">
                   <span className="text-[11px] font-medium uppercase text-[#64748B]">
-                    Amount (₹)
+                    {t.voice.amount} (₹)
                   </span>
                   <span className="font-serif text-[18px] font-semibold text-[#0F2942] tabular-nums">
                     ₹{numpadBuffer || parsedResult?.data.amount || 0}
@@ -895,7 +914,7 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
             <div className="flex items-center gap-1.5 px-1">
               <Volume2 className="w-4 h-4 text-[#64748B] shrink-0" />
               <p className="text-[12px] text-[#64748B] italic truncate">
-                Will speak: “{parsedResult.spokenReply}”
+                {t.voice.willSpeak} “{parsedResult.spokenReply}”
               </p>
             </div>
           )}
@@ -912,12 +931,12 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
             <Check className="w-4 h-4" />
             <span>
               {!isCommittable
-                ? 'Complete Highlighted Fields to Save'
+                ? t.voice.completeFields
                 : parsedResult?.intent === 'SEND_REMINDER'
-                  ? 'Preview WhatsApp & UPI QR'
+                  ? t.voice.previewWhatsApp
                   : parsedResult?.intent === 'DAILY_BRIEFING'
-                    ? 'Play Daily Briefing'
-                    : "Confirm & Save (or say 'Save')"}
+                    ? t.voice.playDailyBriefing
+                    : t.voice.confirmAndSave}
             </span>
           </button>
 
@@ -928,14 +947,14 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
               className="h-10 bg-white hover:bg-[#FAF9F7] border border-[#E6E4E0] text-[#0F2942] rounded-lg font-medium text-[13px] flex items-center justify-center gap-1.5 transition-colors"
             >
               <Mic className="w-4 h-4 text-[#0D7377]" />
-              <span>Re-speak</span>
+              <span>{t.voice.respeak}</span>
             </button>
             <button
               type="button"
               onClick={onClose}
               className="h-10 bg-white hover:bg-[#FAF9F7] border border-[#E6E4E0] text-[#64748B] hover:text-[#0F2942] rounded-lg font-medium text-[13px] flex items-center justify-center transition-colors"
             >
-              Cancel
+              {t.voice.cancel}
             </button>
           </div>
         </div>

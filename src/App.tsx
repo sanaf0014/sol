@@ -57,6 +57,7 @@ export function App() {
       <div className="w-full max-w-[420px] min-h-[100dvh] bg-[#FAF9F7] sm:border-x sm:border-[#E6E4E0] relative flex flex-col">
         <ConfirmationBanner
           banner={banner}
+          language={profile.defaultLanguage}
           onUndo={handleUndoLastAction}
           onDismiss={dismissBanner}
           onReplay={(msg) => speakEnglish(msg, true)}
@@ -113,6 +114,7 @@ export function App() {
               {activeTab === 'orders' && (
                 <OrdersScreen
                   orders={orders}
+                  language={profile.defaultLanguage}
                   onCycleOrderStatus={cycleOrderStatus}
                   onPlayRouteBriefing={playDailyBriefing}
                   onOpenWhatsAppPreview={openWhatsAppPreview}
@@ -124,6 +126,7 @@ export function App() {
                   customers={customers}
                   orders={orders}
                   payments={payments}
+                  language={profile.defaultLanguage}
                   selectedCustomerId={selectedCustomerId}
                   onSelectCustomer={setSelectedCustomerId}
                   onUpdateCustomerPhone={updateCustomerPhone}
@@ -154,6 +157,7 @@ export function App() {
 
             <BottomNavBar
               activeTab={activeTab}
+              language={profile.defaultLanguage}
               onSelectTab={setActiveTab}
               onOpenVoiceSheet={() => openVoiceSheet()}
             />

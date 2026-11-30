@@ -1,9 +1,15 @@
 import React, { useMemo, useState } from 'react';
 import { Check, MessageCircle, Search, X } from 'lucide-react';
-import { Order, OrderStatus, WhatsAppReminderDraft } from '../types/sol';
+import {
+  getTranslations,
+  translateDueTimeLabel,
+  translateGarmentName,
+} from '../services/i18n';
+import { Order, OrderStatus, SpokenLanguageCode, WhatsAppReminderDraft } from '../types/sol';
 
 interface OrdersScreenProps {
   orders: Order[];
+  language: SpokenLanguageCode;
   onCycleOrderStatus: (orderId: string, explicitNext?: OrderStatus) => void;
   onPlayRouteBriefing: () => void;
   onOpenWhatsAppPreview: (draft: WhatsAppReminderDraft) => void;
@@ -13,12 +19,14 @@ type FilterKey = 'all' | OrderStatus;
 
 export const OrdersScreen: React.FC<OrdersScreenProps> = ({
   orders,
+  language,
   onCycleOrderStatus,
   onPlayRouteBriefing,
   onOpenWhatsAppPreview,
 }) => {
   const [filter, setFilter] = useState<FilterKey>('all');
   const [search, setSearch] = useState('');
+  const t = getTranslations(language);
 
   const counts = useMemo(
     () => ({
@@ -40,13 +48,13 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
         ord.customerName,
         ord.flat,
         ord.apartment,
-        ...ord.items.map((i) => `${i.name} ${i.service}`),
+        ...ord.items.map((i) => `${i.name} ${translateGarmentName(i.name, language)} ${i.service}`),
       ]
         .join(' ')
         .toLowerCase();
       return haystack.includes(q);
     });
-  }, [orders, filter, search]);
+  }, [orders, filter, search, language]);
 
   const remainingDeliveries = orders.filter((o) => o.status !== 'delivered');
   const remainingUnpaid = remainingDeliveries.reduce(
@@ -58,9 +66,9 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
     <div className="flex flex-col w-full pt-4 pb-28 px-4 space-y-4">
       {/* Clean Header */}
       <div className="flex items-baseline justify-between">
-        <h1 className="font-serif text-[26px] leading-tight text-[#0F2942]">Orders</h1>
+        <h1 className="font-serif text-[26px] leading-tight text-[#0F2942]">{t.orders.title}</h1>
         <span className="text-[12px] text-[#64748B] tabular-nums">
-          {remainingDeliveries.length} open · ₹{remainingUnpaid} due
+          {remainingDeliveries.length} {t.orders.open} · ₹{remainingUnpaid} {t.orders.due}
         </span>
       </div>
 
@@ -71,7 +79,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search customer, flat, or item..."
+          placeholder={t.orders.searchPlaceholder}
           className="w-full bg-white text-[#0F2942] text-[13px] pl-10 pr-9 py-2.5 rounded-lg border border-[#E6E4E0] focus:outline-none focus:border-[#0D7377] placeholder:text-[#64748B]"
         />
         {search && (
@@ -87,13 +95,13 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
       </div>
 
       {/* Filter Pills (Teal Active Pill) */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
         {(
           [
-            { key: 'all', label: `All (${counts.all})` },
-            { key: 'pending', label: `Pending (${counts.pending})` },
-            { key: 'ready', label: `Ready (${counts.ready})` },
-            { key: 'delivered', label: `Delivered (${counts.delivered})` },
+            { key: 'all', label: `${t.orders.all} (${counts.all})` },
+            { key: 'pending', label: `${t.orders.pending} (${counts.pending})` },
+            { key: 'ready', label: `${t.orders.ready} (${counts.ready})` },
+            { key: 'delivered', label: `${t.orders.delivered} (${counts.delivered})` },
           ] as Array<{ key: FilterKey; label: string }>
         ).map((tab) => {
           const active = filter === tab.key;
@@ -102,7 +110,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
               key={tab.key}
               type="button"
               onClick={() => setFilter(tab.key)}
-              className={`whitespace-nowrap px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-colors border ${
+              className={`whitespace-nowrap px-3 py-1.5 rounded-full text-[12px] font-medium transition-colors border ${
                 active
                   ? 'bg-[#0D7377] text-white border-[#0D7377]'
                   : 'bg-white text-[#64748B] border-[#E6E4E0] hover:text-[#0F2942]'
@@ -117,10 +125,8 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
       {/* Clean 2-Line Checklist Cards */}
       {visibleOrders.length === 0 ? (
         <div className="bg-white rounded-xl border border-[#E6E4E0] py-12 px-4 flex flex-col items-center text-center">
-          <p className="text-[15px] font-medium text-[#0F2942]">No orders matched</p>
-          <p className="text-[12px] text-[#64748B] mt-1">
-            Try searching by flat number or clear your active filter.
-          </p>
+          <p className="text-[15px] font-medium text-[#0F2942]">{t.orders.noMatchesTitle}</p>
+          <p className="text-[12px] text-[#64748B] mt-1">{t.orders.noMatchesSub}</p>
           <button
             type="button"
             onClick={() => {
@@ -129,7 +135,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
             }}
             className="mt-3.5 px-3.5 py-1.5 bg-white hover:bg-[#FAF9F7] border border-[#E6E4E0] text-[#0F2942] rounded-lg text-[12px] font-medium"
           >
-            Reset Filters
+            {t.orders.resetFilters}
           </button>
         </div>
       ) : (
@@ -138,9 +144,10 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
             const isDelivered = order.status === 'delivered';
             const unpaid = Math.max(0, order.totalAmount - order.paidAmount);
             const itemSummary = order.items
-              .map((i) => `${i.quantity} ${i.name}`)
+              .map((i) => `${i.quantity} ${translateGarmentName(i.name, language)}`)
               .join(', ');
             const isOverdue = order.isOverdue && unpaid > 0;
+            const translatedDue = translateDueTimeLabel(order.dueTimeLabel, language);
 
             return (
               <div
@@ -181,11 +188,11 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                     <p className="text-[12px] text-[#64748B] mt-0.5 truncate">
                       {itemSummary} ·{' '}
                       {isOverdue ? (
-                        <span className="text-[#B91C1C] font-medium">{order.dueTimeLabel}</span>
+                        <span className="text-[#B91C1C] font-medium">{translatedDue}</span>
                       ) : isDelivered && unpaid === 0 ? (
-                        'Settled'
+                        t.orders.settled
                       ) : (
-                        order.dueTimeLabel
+                        translatedDue
                       )}
                     </p>
                   </div>
@@ -208,7 +215,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                       }
                       className="px-2.5 py-1 rounded-md bg-white hover:bg-[#FAF9F7] border border-[#E6E4E0] text-[#0F2942] text-[12px] font-medium transition-colors"
                     >
-                      {order.status === 'pending' ? 'Ready' : 'Deliver'}
+                      {order.status === 'pending' ? t.orders.readyBtn : t.orders.deliver}
                     </button>
                   )}
 
@@ -239,14 +246,14 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
       {/* Minimal Route Audio Footer */}
       <div className="p-3.5 rounded-xl bg-white border border-[#E6E4E0] flex items-center justify-between gap-2">
         <span className="text-[12px] text-[#64748B]">
-          Need a spoken delivery rundown?
+          {t.orders.routeAudioPrompt}
         </span>
         <button
           type="button"
           onClick={onPlayRouteBriefing}
-          className="text-[12px] font-semibold text-[#0D7377] hover:underline"
+          className="text-[12px] font-semibold text-[#0D7377] hover:underline shrink-0"
         >
-          Play Route Audio →
+          {t.orders.playRouteAudio}
         </button>
       </div>
     </div>

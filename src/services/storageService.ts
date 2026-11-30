@@ -2,6 +2,7 @@ import { doc, setDoc } from 'firebase/firestore';
 import { BusinessProfile, Customer, Order, Payment } from '../types/sol';
 import { DEFAULT_BUSINESS_PROFILE, seedDemoData } from './demoSeed';
 import { getFirestoreDb } from './firebaseClient';
+import { toUiLanguage } from './i18n';
 
 const STORAGE_KEYS = {
   profile: 'sol.v2.profile',
@@ -37,9 +38,13 @@ export function loadPersistedState(): SolPersistedState {
     const rawOrders = window.localStorage.getItem(STORAGE_KEYS.orders);
     const rawPayments = window.localStorage.getItem(STORAGE_KEYS.payments);
 
-    const profile: BusinessProfile = rawProfile
+    const rawProfileData = rawProfile
       ? { ...DEFAULT_BUSINESS_PROFILE, ...JSON.parse(rawProfile) }
       : { ...DEFAULT_BUSINESS_PROFILE };
+    const profile: BusinessProfile = {
+      ...rawProfileData,
+      defaultLanguage: toUiLanguage(rawProfileData.defaultLanguage),
+    };
     const customers: Customer[] = rawCustomers ? JSON.parse(rawCustomers) : [];
     const orders: Order[] = rawOrders ? JSON.parse(rawOrders) : [];
     const payments: Payment[] = rawPayments ? JSON.parse(rawPayments) : [];

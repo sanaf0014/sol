@@ -9,6 +9,12 @@ import {
 } from 'lucide-react';
 import { DailyBriefingSummary } from '../services/briefingService';
 import {
+  formatLocalizedDate,
+  getTranslations,
+  translateDueTimeLabel,
+  translateGarmentName,
+} from '../services/i18n';
+import {
   BusinessProfile,
   Order,
   OrderStatus,
@@ -48,11 +54,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onOpenVoiceSheet,
   onOpenWhatsAppPreview,
 }) => {
-  const todayFormatted = new Date().toLocaleDateString('en-IN', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-  });
+  const t = getTranslations(profile.defaultLanguage);
+  const todayFormatted = formatLocalizedDate(profile.defaultLanguage);
 
   const priorityTasks = orders.filter((o) => o.status !== 'delivered' || o.isOverdue).slice(0, 4);
 
@@ -65,7 +68,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             {profile.businessName}
           </h1>
           <p className="text-[12px] text-[#64748B] mt-0.5">
-            Collected today: <span className="text-[#0F2942] font-medium tabular-nums">₹{kpis.paidTodayTotal.toLocaleString('en-IN')}</span> / ₹{profile.dailyTarget.toLocaleString('en-IN')}
+            {t.home.collectedToday}{' '}
+            <span className="text-[#0F2942] font-medium tabular-nums">
+              ₹{kpis.paidTodayTotal.toLocaleString('en-IN')}
+            </span>{' '}
+            / ₹{profile.dailyTarget.toLocaleString('en-IN')}
           </p>
         </div>
         <span className="text-[12px] font-medium text-[#64748B] tabular-nums">
@@ -81,19 +88,19 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         <div className="grid grid-cols-2 divide-x divide-y divide-[#E6E4E0]">
           <div className="p-4 flex flex-col justify-between min-h-[92px]">
             <span className="text-[11px] font-medium uppercase text-[#64748B] tracking-wider">
-              Today&apos;s Orders
+              {t.home.todaysOrders}
             </span>
             <div className="mt-2 flex items-baseline gap-2">
               <span className="font-serif text-[30px] leading-none tracking-tight text-[#0F2942] tabular-nums">
                 {kpis.todaysOrdersCount}
               </span>
-              <span className="text-[11px] text-[#64748B]">active</span>
+              <span className="text-[11px] text-[#64748B]">{t.home.active}</span>
             </div>
           </div>
 
           <div className="p-4 flex flex-col justify-between min-h-[92px]">
             <span className="text-[11px] font-medium uppercase text-[#64748B] tracking-wider">
-              Completed
+              {t.home.completed}
             </span>
             <div className="mt-2 flex items-baseline gap-1 tabular-nums">
               <span className="font-serif text-[30px] leading-none tracking-tight text-[#0F2942]">
@@ -105,7 +112,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
           <div className="p-4 flex flex-col justify-between min-h-[92px]">
             <span className="text-[11px] font-medium uppercase text-[#64748B] tracking-wider">
-              Pending Hisab
+              {t.home.pendingHisab}
             </span>
             <div className="mt-2 flex items-baseline">
               <span className="font-serif text-[30px] leading-none tracking-tight text-[#0F2942] tabular-nums">
@@ -116,13 +123,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
           <div className="p-4 flex flex-col justify-between min-h-[92px]">
             <span className="text-[11px] font-medium uppercase text-[#64748B] tracking-wider">
-              Next Deliveries
+              {t.home.nextDeliveries}
             </span>
             <div className="mt-2 flex items-baseline gap-2">
               <span className="font-serif text-[30px] leading-none tracking-tight text-[#0F2942] tabular-nums">
                 {kpis.nextDeliveriesCount}
               </span>
-              <span className="text-[11px] text-[#64748B]">due</span>
+              <span className="text-[11px] text-[#64748B]">{t.home.due}</span>
             </div>
           </div>
         </div>
@@ -132,7 +139,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       <div className="rounded-xl bg-white p-4 border border-[#E6E4E0] space-y-3">
         <div className="flex items-center justify-between gap-3">
           <span className="text-[11px] font-semibold uppercase text-[#64748B] tracking-wider">
-            Daily Briefing · {briefing.durationEstimateLabel}
+            {t.home.dailyBriefing} · {briefing.durationEstimateLabel}
           </span>
 
           <div className="flex items-center gap-1 h-4" aria-hidden="true">
@@ -163,12 +170,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           {isSpeaking ? (
             <>
               <Pause className="w-3.5 h-3.5 fill-current" />
-              <span>Stop Briefing</span>
+              <span>{t.home.stopBriefing}</span>
             </>
           ) : (
             <>
               <Play className="w-3.5 h-3.5 fill-current" />
-              <span>Play Daily Briefing</span>
+              <span>{t.home.playBriefing}</span>
             </>
           )}
         </button>
@@ -178,14 +185,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       <div className="space-y-2.5 pt-1">
         <div className="flex items-center justify-between px-0.5">
           <h2 className="text-[15px] font-semibold text-[#0F2942]">
-            Priority Deliveries
+            {t.home.priorityDeliveries}
           </h2>
           <button
             type="button"
             onClick={onViewAllOrders}
             className="text-[12px] font-medium text-[#64748B] hover:text-[#0F2942] flex items-center gap-0.5"
           >
-            <span>View all</span>
+            <span>{t.home.viewAll}</span>
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>
@@ -193,20 +200,24 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         {priorityTasks.length === 0 ? (
           <div className="bg-white rounded-xl p-5 border border-[#E6E4E0] text-center">
             <p className="text-[14px] font-medium text-[#0F2942]">
-              All scheduled deliveries completed
+              {t.home.allCompletedTitle}
             </p>
             <p className="text-[12px] text-[#64748B] mt-1">
-              Tap Speak below to record a new neighborhood order.
+              {t.home.allCompletedSub}
             </p>
           </div>
         ) : (
           <div className="bg-white rounded-xl border border-[#E6E4E0] divide-y divide-[#E6E4E0] overflow-hidden">
             {priorityTasks.map((order) => {
               const itemsShort = order.items
-                .map((i) => `${i.quantity} ${i.name}`)
+                .map((i) => `${i.quantity} ${translateGarmentName(i.name, profile.defaultLanguage)}`)
                 .join(', ');
               const unpaid = Math.max(0, order.totalAmount - order.paidAmount);
               const isOverdue = order.isOverdue && unpaid > 0;
+              const translatedDue = translateDueTimeLabel(
+                order.dueTimeLabel,
+                profile.defaultLanguage
+              );
 
               return (
                 <div
@@ -226,11 +237,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                       {isOverdue ? (
                         <span className="inline-flex items-center gap-1 text-[#B91C1C] font-medium">
                           <span className="w-1.5 h-1.5 rounded-full bg-[#B91C1C]" />
-                          {order.dueTimeLabel}
+                          {translatedDue}
                         </span>
                       ) : (
                         <span>
-                          {order.hisabStatus === 'settled' ? 'Paid' : order.dueTimeLabel}
+                          {order.hisabStatus === 'settled' ? t.home.paid : translatedDue}
                         </span>
                       )}
                     </p>
@@ -257,7 +268,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                         className="min-h-[34px] px-2.5 py-1 rounded-lg bg-white hover:bg-[#FAF9F7] border border-[#E6E4E0] text-[#0F2942] text-[12px] font-medium flex items-center gap-1.5 transition-colors"
                       >
                         <MessageCircle className="w-3.5 h-3.5 text-[#64748B]" />
-                        <span>Remind</span>
+                        <span>{t.home.remind}</span>
                       </button>
                     ) : (
                       <button
@@ -271,7 +282,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                         className="min-h-[34px] px-2.5 py-1 rounded-lg bg-white hover:bg-[#FAF9F7] border border-[#E6E4E0] text-[#0F2942] text-[12px] font-medium flex items-center gap-1 transition-colors"
                       >
                         <Check className="w-3.5 h-3.5 text-[#0D7377]" />
-                        <span>{order.status === 'ready' ? 'Deliver' : 'Ready'}</span>
+                        <span>{order.status === 'ready' ? t.home.deliver : t.home.ready}</span>
                       </button>
                     )}
                   </div>
@@ -291,7 +302,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         <div className="flex items-center gap-3 min-w-0">
           <Mic className="w-4 h-4 text-[#0D7377] shrink-0" />
           <span className="text-[12px] text-[#64748B] truncate">
-            Try saying: <strong className="text-[#0F2942] font-medium">“Lakshmi Amma, 5 shirts, ₹50”</strong>
+            {t.home.trySaying}{' '}
+            <strong className="text-[#0F2942] font-medium">{t.home.trySayingExample}</strong>
           </span>
         </div>
         <ChevronRight className="w-4 h-4 text-[#64748B] shrink-0" />

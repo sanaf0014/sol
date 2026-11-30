@@ -12,7 +12,7 @@ export const SUPPORTED_LANGUAGES: LanguageOption[] = [
   {
     code: 'en-IN',
     englishName: 'English',
-    nativeName: 'English (IN)',
+    nativeName: 'English',
     shortLabel: 'EN',
     dialectLabel: 'Indian English',
   },
@@ -21,35 +21,14 @@ export const SUPPORTED_LANGUAGES: LanguageOption[] = [
     englishName: 'Tamil',
     nativeName: 'தமிழ்',
     shortLabel: 'TA',
-    dialectLabel: 'Tamil / Tanglish',
+    dialectLabel: 'Tamil / தமிழ்',
   },
   {
     code: 'hi-IN',
     englishName: 'Hindi',
     nativeName: 'हिंदी',
     shortLabel: 'HI',
-    dialectLabel: 'Hindi / Hinglish',
-  },
-  {
-    code: 'te-IN',
-    englishName: 'Telugu',
-    nativeName: 'తెలుగు',
-    shortLabel: 'TE',
-    dialectLabel: 'Telugu',
-  },
-  {
-    code: 'ml-IN',
-    englishName: 'Malayalam',
-    nativeName: 'മലയാളം',
-    shortLabel: 'ML',
-    dialectLabel: 'Malayalam',
-  },
-  {
-    code: 'kn-IN',
-    englishName: 'Kannada',
-    nativeName: 'ಕನ್ನಡ',
-    shortLabel: 'KN',
-    dialectLabel: 'Kannada',
+    dialectLabel: 'Hindi / हिंदी',
   },
 ];
 

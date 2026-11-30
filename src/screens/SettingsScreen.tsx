@@ -8,6 +8,7 @@ import {
 import { SUPPORTED_LANGUAGES } from '../services/demoSeed';
 import { isFirebaseConfigured } from '../services/firebaseClient';
 import { isGeminiConfigured } from '../services/geminiVoiceService';
+import { getTranslations } from '../services/i18n';
 import { BusinessProfile, SpokenLanguageCode } from '../types/sol';
 
 interface SettingsScreenProps {
@@ -34,6 +35,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 
   const geminiReady = isGeminiConfigured();
   const firebaseReady = isFirebaseConfigured();
+  const t = getTranslations(profile.defaultLanguage);
 
   return (
     <div className="min-h-[100dvh] bg-[#FAF9F7] flex flex-col pb-12">
@@ -49,7 +51,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
-            <h1 className="font-serif text-[20px] text-[#0F2942]">Settings</h1>
+            <h1 className="font-serif text-[20px] text-[#0F2942]">{t.settings.title}</h1>
           </div>
 
           <button
@@ -68,12 +70,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         <div className="bg-white border border-[#E6E4E0] rounded-xl p-4 flex items-center justify-between gap-3">
           <div className="text-[12px]">
             <p className="font-medium text-[#0F2942]">
-              {geminiReady
-                ? 'Gemini Developer API Connected'
-                : 'Gemini API key not set — running in Local Voice Mode'}
+              {geminiReady ? t.settings.geminiConnected : t.settings.geminiLocal}
             </p>
             <p className="text-[#64748B] mt-0.5">
-              {firebaseReady ? 'Cloud Firestore + localStorage' : 'Local-first localStorage'}
+              {firebaseReady ? t.settings.firestoreStorage : t.settings.localStorage}
             </p>
           </div>
           <button
@@ -81,7 +81,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             onClick={onOpenQuickSetup}
             className="px-3 py-1.5 rounded-lg bg-[#FAF9F7] hover:bg-[#E8F5F5] border border-[#E6E4E0] text-[12px] font-medium text-[#0F2942] shrink-0"
           >
-            Quick Setup
+            {t.settings.quickSetup}
           </button>
         </div>
 
@@ -89,14 +89,14 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         <section className="space-y-2">
           <div className="flex items-center justify-between px-0.5">
             <span className="text-[11px] font-semibold uppercase text-[#64748B] tracking-wider">
-              Business Profile
+              {t.settings.businessProfile}
             </span>
             <button
               type="button"
               onClick={() => setEditingProfile((p) => !p)}
               className="text-[12px] font-semibold text-[#0D7377] hover:underline"
             >
-              {editingProfile ? 'Done' : 'Edit'}
+              {editingProfile ? t.settings.done : t.settings.edit}
             </button>
           </div>
 
@@ -104,7 +104,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             {editingProfile ? (
               <div className="space-y-3">
                 <div>
-                  <label className="text-[12px] text-[#64748B] block mb-1">Worker Name</label>
+                  <label className="text-[12px] text-[#64748B] block mb-1">
+                    {t.settings.workerName}
+                  </label>
                   <input
                     type="text"
                     value={profile.workerName}
@@ -113,7 +115,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="text-[12px] text-[#64748B] block mb-1">Business Name</label>
+                  <label className="text-[12px] text-[#64748B] block mb-1">
+                    {t.settings.businessName}
+                  </label>
                   <input
                     type="text"
                     value={profile.businessName}
@@ -122,7 +126,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="text-[12px] text-[#64748B] block mb-1">UPI ID</label>
+                  <label className="text-[12px] text-[#64748B] block mb-1">
+                    {t.settings.upiId}
+                  </label>
                   <input
                     type="text"
                     value={profile.upiId}
@@ -132,7 +138,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="text-[12px] text-[#64748B] block mb-1">Mobile Number</label>
+                  <label className="text-[12px] text-[#64748B] block mb-1">
+                    {t.settings.mobileNumber}
+                  </label>
                   <input
                     type="text"
                     value={profile.phone}
@@ -144,15 +152,15 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             ) : (
               <div className="divide-y divide-[#E6E4E0]">
                 <div className="pb-3">
-                  <span className="text-[11px] text-[#64748B] block">Worker &amp; Shop</span>
+                  <span className="text-[11px] text-[#64748B] block">{t.settings.workerAndShop}</span>
                   <span className="text-[15px] font-semibold text-[#0F2942] block mt-0.5">
                     {profile.workerName} · {profile.businessName}
                   </span>
                 </div>
                 <div className="pt-3">
-                  <span className="text-[11px] text-[#64748B] block">UPI Settlement ID</span>
+                  <span className="text-[11px] text-[#64748B] block">{t.settings.upiSettlementId}</span>
                   <span className="text-[14px] font-medium text-[#0F2942] tabular-nums block mt-0.5">
-                    {profile.upiId || 'Not set'}
+                    {profile.upiId || t.settings.notSet}
                   </span>
                 </div>
               </div>
@@ -160,14 +168,14 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           </div>
         </section>
 
-        {/* Voice Language & Readback */}
+        {/* App & Voice Language (English / Tamil / Hindi) */}
         <section className="space-y-2">
           <span className="text-[11px] font-semibold uppercase text-[#64748B] tracking-wider px-0.5 block">
-            Voice Input Language (6 Languages → English)
+            {t.settings.appAndVoiceLanguage}
           </span>
 
           <div className="bg-white rounded-xl p-5 border border-[#E6E4E0] space-y-4">
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-3 gap-2">
               {SUPPORTED_LANGUAGES.map((lang) => {
                 const active = profile.defaultLanguage === lang.code;
                 return (
@@ -175,7 +183,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                     key={lang.code}
                     type="button"
                     onClick={() => onSelectLanguage(lang.code)}
-                    className={`py-2.5 px-3 rounded-lg text-[13px] font-medium flex items-center justify-between transition-colors border ${
+                    className={`py-2.5 px-2.5 rounded-lg text-[12px] font-medium flex flex-col items-center justify-center gap-0.5 transition-colors border ${
                       active
                         ? 'bg-[#0D7377] text-white border-[#0D7377]'
                         : 'bg-white hover:bg-[#FAF9F7] text-[#0F2942] border-[#E6E4E0]'
@@ -193,10 +201,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             <div className="pt-3.5 border-t border-[#E6E4E0] flex items-center justify-between gap-3">
               <div>
                 <div className="text-[13px] font-medium text-[#0F2942]">
-                  Spoken English Confirmation
+                  {t.settings.spokenConfirmation}
                 </div>
                 <p className="text-[12px] text-[#64748B] mt-0.5">
-                  Reads saved confirmations &amp; briefings aloud (0.95x)
+                  {t.settings.spokenConfirmationDesc}
                 </p>
               </div>
               <button
@@ -224,20 +232,20 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         <section className="space-y-2">
           <div className="flex items-center justify-between px-0.5">
             <span className="text-[11px] font-semibold uppercase text-[#64748B] tracking-wider">
-              Daily Target &amp; Rate Card
+              {t.settings.dailyTargetAndRates}
             </span>
             <button
               type="button"
               onClick={() => setEditingRates((prev) => !prev)}
               className="text-[12px] font-semibold text-[#0D7377] hover:underline"
             >
-              {editingRates ? 'Done' : 'Edit Rates'}
+              {editingRates ? t.settings.done : t.settings.editRates}
             </button>
           </div>
 
           <div className="bg-white rounded-xl p-5 border border-[#E6E4E0] space-y-3.5">
             <div className="flex items-center justify-between pb-3 border-b border-[#E6E4E0]">
-              <span className="text-[13px] text-[#64748B]">Daily Target</span>
+              <span className="text-[13px] text-[#64748B]">{t.settings.dailyTarget}</span>
               {editingRates ? (
                 <input
                   type="number"
@@ -249,7 +257,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 />
               ) : (
                 <span className="font-serif text-[20px] tracking-tight text-[#0F2942] tabular-nums">
-                  ₹{profile.dailyTarget.toLocaleString('en-IN')} / day
+                  ₹{profile.dailyTarget.toLocaleString('en-IN')} / {t.settings.perDay}
                 </span>
               )}
             </div>
@@ -257,10 +265,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             <div className="grid grid-cols-2 gap-2.5">
               {(
                 [
-                  { key: 'shirt', label: 'Shirts' },
-                  { key: 'pant', label: 'Pants / Kurtas' },
-                  { key: 'saree', label: 'Sarees' },
-                  { key: 'suit', label: 'Suits' },
+                  { key: 'shirt', label: t.settings.shirts },
+                  { key: 'pant', label: t.settings.pantsKurtas },
+                  { key: 'saree', label: t.settings.sarees },
+                  { key: 'suit', label: t.settings.suits },
                 ] as const
               ).map((item) => (
                 <div
@@ -296,7 +304,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         {/* Demo Data Controls */}
         <section className="space-y-2">
           <span className="text-[11px] font-semibold uppercase text-[#64748B] tracking-wider px-0.5 block">
-            Demo Data
+            {t.settings.demoData}
           </span>
 
           <div className="bg-white rounded-xl p-5 border border-[#E6E4E0] space-y-2.5">
@@ -306,7 +314,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               className="w-full py-2.5 px-4 bg-[#0D7377] hover:bg-[#0A5C5F] text-white rounded-lg text-[13px] font-semibold flex items-center justify-center gap-2 active:scale-[0.99]"
             >
               <Database className="w-4 h-4" />
-              <span>Reset Demo Data</span>
+              <span>{t.settings.resetDemoData}</span>
             </button>
 
             <button
@@ -315,7 +323,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               className="w-full py-2.5 px-4 bg-white hover:bg-[#FAF9F7] text-[#64748B] hover:text-[#B91C1C] border border-[#E6E4E0] rounded-lg text-[13px] font-medium flex items-center justify-center gap-2"
             >
               <Trash2 className="w-4 h-4" />
-              <span>Clear Local Data</span>
+              <span>{t.settings.clearLocalData}</span>
             </button>
           </div>
         </section>
