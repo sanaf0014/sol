@@ -450,7 +450,7 @@ const MULTILINGUAL_NUMBER_ENTRIES: NumberLexeme[] = [
     regional: true,
   },
   {
-    words: ['aimbathu', 'ambadhu', 'ambathu', 'pachas', 'pachaas', 'yabhai', 'aivattu', 'ஐம்பது', 'அம்பது', 'पचास', 'యాభై', 'അമ്പത്', 'ಐವತ್ತು'],
+    words: ['aimbathu', 'aymbadhu', 'aymbathu', 'aimbadhu', 'aimbadu', 'ambadhu', 'ambathu', 'pachas', 'pachaas', 'pachchas', 'yabhai', 'aivattu', 'ஐம்பது', 'அம்பது', 'पचास', 'యాభై', 'അമ്പത്', 'ಐವತ್ತು'],
     value: 50,
     regional: true,
   },

@@ -246,6 +246,26 @@ describe('Sol Local 6-Language Voice Parser, Multi-Turn Edits & CLARIFY Guards',
     expect(
       parseLocalVoiceIntent('Anitha Teacher ko WhatsApp reminder bhejo', demo).intent
     ).toBe('SEND_REMINDER');
+
+    const userTa = parseLocalVoiceIntent('Lakshmi Amma anju shirt aymbadhu rooba', demo);
+    expect(userTa.intent).toBe('CREATE_ORDER');
+    expect(userTa.data.customerName).toBe('Lakshmi Amma');
+    expect(userTa.data.items[0]).toMatchObject({ name: 'Shirts', quantity: 5 });
+    expect(userTa.data.amount).toBe(50);
+    expect(canCommitVoiceIntent(userTa)).toBe(true);
+
+    const userHi = parseLocalVoiceIntent('Lakshmi Amma paanch shirt pachaas rupaye', demo);
+    expect(userHi.intent).toBe('CREATE_ORDER');
+    expect(userHi.data.customerName).toBe('Lakshmi Amma');
+    expect(userHi.data.items[0]).toMatchObject({ name: 'Shirts', quantity: 5 });
+    expect(userHi.data.amount).toBe(50);
+    expect(canCommitVoiceIntent(userHi)).toBe(true);
+
+    // What Chrome typically returns in ta-IN / hi-IN mode (native script, sometimes mixed with digits / ₹)
+    expect(parseLocalVoiceIntent('லட்சுமி அம்மா அஞ்சு ஷர்ட் ஐம்பது ரூபா', demo).data.amount).toBe(50);
+    expect(parseLocalVoiceIntent('लक्ष्मी अम्मा 5 शर्ट ₹50', demo).data.amount).toBe(50);
+    expect(isSpokenConfirmPhrase('Haan save')).toBe(true);
+    expect(isSpokenConfirmPhrase('हां सेव')).toBe(true);
   });
 
   it('parses native Telugu, Malayalam & Kannada scripts and transliterates brand-new Indic customer names into English', () => {
