@@ -2,26 +2,26 @@
   "name": "Sol — Voice Ledger & Business Assistant",
   "short_name": "Sol",
   "description": "Mobile-first, voice-first business checklist, customer directory, and Hisab ledger for Indian neighborhood workers.",
-  "start_url": "/",
+  "start_url": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#F9F8F6",
   "theme_color": "#F9F8F6",
   "icons": [
     {
-      "src": "/icons/sol-icon-192.png",
+      "src": "./icons/sol-icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icons/sol-icon-512.png",
+      "src": "./icons/sol-icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "/icons/sol-icon.svg",
+      "src": "./icons/sol-icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"

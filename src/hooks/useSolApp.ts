@@ -73,9 +73,15 @@ function recalculateCustomers(
   });
 }
 
+const BASE_PATH = (import.meta.env.BASE_URL || '/').replace(/\/+$/, '');
+
 function tabFromPathname(): AppTab {
   if (typeof window === 'undefined') return 'home';
-  const clean = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+  let path = window.location.pathname;
+  if (BASE_PATH && path.toLowerCase().startsWith(BASE_PATH.toLowerCase())) {
+    path = path.slice(BASE_PATH.length);
+  }
+  const clean = path.replace(/^\/+|\/+$/g, '').toLowerCase();
   if (clean === 'orders' || clean === 'customers' || clean === 'hisab') {
     return clean;
   }
@@ -89,7 +95,7 @@ export function useSolApp() {
   const setActiveTab = useCallback((nextTab: AppTab) => {
     setActiveTabState(nextTab);
     if (typeof window !== 'undefined') {
-      const targetPath = nextTab === 'home' ? '/' : `/${nextTab}`;
+      const targetPath = nextTab === 'home' ? `${BASE_PATH}/` : `${BASE_PATH}/${nextTab}`;
       if (window.location.pathname !== targetPath) {
         window.history.pushState({}, '', targetPath);
       }

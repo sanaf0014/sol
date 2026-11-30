@@ -1,5 +1,5 @@
-const CACHE_NAME = 'sol-pwa-v2.4';
-const APP_SHELL = ['/', '/index.html', '/manifest.json', '/icons/sol-icon.svg'];
+const CACHE_NAME = 'sol-pwa-v2.5';
+const APP_SHELL = ['./', './index.html', './manifest.json', './icons/sol-icon.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -30,6 +30,6 @@ self.addEventListener('fetch', (event) => {
         }
         return response;
       })
-      .catch(() => caches.match(event.request).then((cached) => cached || caches.match('/index.html')))
+      .catch(() => caches.match(event.request).then((cached) => cached || caches.match('./index.html')))
   );
 });
