@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -10,6 +10,7 @@ import { BusinessProfile, SpokenLanguageCode } from '../types/sol';
 
 interface QuickSetupScreenProps {
   profile: BusinessProfile;
+  onSelectLanguage?: (lang: SpokenLanguageCode) => void;
   onSaveAndContinue: (patch: Partial<BusinessProfile>) => void;
   onStartWithDemoData: () => void;
   onClose: () => void;
@@ -17,6 +18,7 @@ interface QuickSetupScreenProps {
 
 export const QuickSetupScreen: React.FC<QuickSetupScreenProps> = ({
   profile,
+  onSelectLanguage,
   onSaveAndContinue,
   onStartWithDemoData,
   onClose,
@@ -26,6 +28,10 @@ export const QuickSetupScreen: React.FC<QuickSetupScreenProps> = ({
   const [upiId, setUpiId] = useState(profile.upiId);
   const [language, setLanguage] = useState<SpokenLanguageCode>(profile.defaultLanguage);
   const [dailyTarget, setDailyTarget] = useState(String(profile.dailyTarget));
+
+  useEffect(() => {
+    setLanguage(profile.defaultLanguage);
+  }, [profile.defaultLanguage]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -151,7 +157,10 @@ export const QuickSetupScreen: React.FC<QuickSetupScreenProps> = ({
                   <button
                     key={lang.code}
                     type="button"
-                    onClick={() => setLanguage(lang.code)}
+                    onClick={() => {
+                      setLanguage(lang.code);
+                      onSelectLanguage?.(lang.code);
+                    }}
                     className={`py-2.5 px-3 rounded-lg text-[13px] font-medium flex items-center justify-between transition-all border ${
                       active
                         ? 'bg-[#E8F5F5] text-[#0D7377] border-[#0D7377]'

@@ -51,11 +51,12 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
 }) => {
   const {
     isListening,
+    recognizerLocale,
     interimTranscript,
     setInterimTranscript,
     startListening,
     stopListening,
-  } = useSpeechRecognition();
+  } = useSpeechRecognition(profile.defaultLanguage);
 
   const [parsedResult, setParsedResult] = useState<VoiceIntentResult | null>(null);
   const [isParsing, setIsParsing] = useState(false);
@@ -375,10 +376,16 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
                 <h2 className="text-[15px] font-semibold text-[#0F2942] leading-tight">
                   Voice Assistant
                 </h2>
-                <p className="text-[12px] text-[#64748B] mt-0.5">
-                  {isListening ? 'Listening…' : isParsing ? 'Parsing…' : currentLang.englishName} →
-                  English
-                  {!geminiReady ? ' · Local Voice Mode' : ''}
+                <p
+                  data-testid="active-recognizer-locale"
+                  className="text-[12px] text-[#64748B] mt-0.5"
+                >
+                  {isListening
+                    ? `Listening in ${currentLang.englishName} (${recognizerLocale})`
+                    : isParsing
+                      ? `Parsing ${currentLang.englishName} (${recognizerLocale})…`
+                      : `Listening in ${currentLang.englishName} (${recognizerLocale}) → English`}
+                  {!geminiReady ? ' · Local Mode' : ''}
                 </p>
               </div>
             </div>
@@ -446,7 +453,11 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
                 className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#0D7377] hover:underline"
               >
                 <Mic className="w-3.5 h-3.5" />
-                <span>{isListening ? 'Tap to finish' : 'Tap to speak (or say “Save”)'}</span>
+                <span>
+                  {isListening
+                    ? `Listening in ${currentLang.englishName} (${recognizerLocale}) · Tap to finish`
+                    : `Tap to speak in ${currentLang.englishName} (${recognizerLocale})`}
+                </span>
               </button>
 
               <div className="flex items-center justify-center gap-1 h-4" aria-hidden="true">
@@ -623,11 +634,39 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
 
           {/* Sample Voice Commands & Custom Test Input */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
                 Try Sample Voice Command
               </span>
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSelectLanguage('ta-IN');
+                    void handleProcessTranscript(
+                      'லட்சுமி அம்மா பிளாட் 3B ஐந்து சட்டை 50 ரூபாய் அயர்ன்',
+                      'ta-IN',
+                      'fresh'
+                    );
+                  }}
+                  className="text-[11px] font-medium px-2 py-0.5 rounded bg-white border border-[#E6E4E0] text-[#0D7377] hover:bg-[#E8F5F5]"
+                >
+                  தமிழ்
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSelectLanguage('hi-IN');
+                    void handleProcessTranscript(
+                      'लक्ष्मी अम्मा फ्लैट 3B पांच शर्ट पचास रुपये इस्त्री',
+                      'hi-IN',
+                      'fresh'
+                    );
+                  }}
+                  className="text-[11px] font-medium px-2 py-0.5 rounded bg-white border border-[#E6E4E0] text-[#0D7377] hover:bg-[#E8F5F5]"
+                >
+                  हिंदी
+                </button>
                 <button
                   type="button"
                   onClick={() =>

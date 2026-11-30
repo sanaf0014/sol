@@ -30,6 +30,24 @@ interface BrowserSpeechRecognition {
 
 type SpeechCtor = new () => BrowserSpeechRecognition;
 
+interface RecognitionCallbacks {
+  onFinalTranscript: (transcript: string) => void;
+  onNoiseOrEmpty: (reason: string) => void;
+}
+
+const VALID_BCP47_LOCALES = new Set<SpokenLanguageCode>([
+  'en-IN',
+  'ta-IN',
+  'hi-IN',
+  'te-IN',
+  'ml-IN',
+  'kn-IN',
+]);
+
+function normalizeBcp47Locale(lang: SpokenLanguageCode): SpokenLanguageCode {
+  return VALID_BCP47_LOCALES.has(lang) ? lang : 'en-IN';
+}
+
 function getSpeechCtor(): SpeechCtor | undefined {
   if (typeof window === 'undefined') return undefined;
   const w = window as unknown as {
@@ -39,56 +57,67 @@ function getSpeechCtor(): SpeechCtor | undefined {
   return w.SpeechRecognition || w.webkitSpeechRecognition;
 }
 
-export function useSpeechRecognition() {
+export function useSpeechRecognition(activeLanguage: SpokenLanguageCode = 'en-IN') {
+  const normalizedActiveLang = normalizeBcp47Locale(activeLanguage);
   const [isListening, setIsListening] = useState(false);
   const [interimTranscript, setInterimTranscript] = useState('');
+  const [recognizerLocale, setRecognizerLocale] =
+    useState<SpokenLanguageCode>(normalizedActiveLang);
+
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
+  const suppressLifecycleRef = useRef<WeakSet<BrowserSpeechRecognition>>(new WeakSet());
+  const isListeningRef = useRef(false);
+  const activeLangRef = useRef<SpokenLanguageCode>(normalizedActiveLang);
+  const callbacksRef = useRef<RecognitionCallbacks | null>(null);
+
   const isSupported = Boolean(getSpeechCtor());
 
-  const stopListening = useCallback(() => {
+  const abortCurrentSession = useCallback(() => {
+    const current = recognitionRef.current;
+    if (!current) return;
+    suppressLifecycleRef.current.add(current);
+    recognitionRef.current = null;
     try {
-      recognitionRef.current?.stop();
+      current.abort();
     } catch {
-      // Ignore already stopped
+      // Ignore already-stopped instance
     }
+  }, []);
+
+  const stopListening = useCallback(() => {
+    const current = recognitionRef.current;
+    if (current) {
+      suppressLifecycleRef.current.add(current);
+      recognitionRef.current = null;
+      try {
+        current.stop();
+      } catch {
+        // Ignore already stopped
+      }
+    }
+    isListeningRef.current = false;
     setIsListening(false);
   }, []);
 
-  useEffect(() => {
-    return () => {
-      try {
-        recognitionRef.current?.abort();
-      } catch {
-        // Ignore unmount cleanup error
-      }
-    };
-  }, []);
-
-  const startListening = useCallback(
-    (
-      language: SpokenLanguageCode,
-      callbacks: {
-        onFinalTranscript: (transcript: string) => void;
-        onNoiseOrEmpty: (reason: string) => void;
-      }
-    ) => {
+  const bootSession = useCallback(
+    (targetLang: SpokenLanguageCode, callbacks: RecognitionCallbacks) => {
       const Ctor = getSpeechCtor();
+      const bcp47 = normalizeBcp47Locale(targetLang);
+      setRecognizerLocale(bcp47);
+
       if (!Ctor) {
+        isListeningRef.current = false;
+        setIsListening(false);
         callbacks.onNoiseOrEmpty(
           'Live microphone capture is unavailable in this browser. Tap a Sample Voice Command chip below.'
         );
         return;
       }
 
-      try {
-        recognitionRef.current?.abort();
-      } catch {
-        // Ignore
-      }
+      abortCurrentSession();
 
       const rec = new Ctor();
       recognitionRef.current = rec;
-      rec.lang = language;
       rec.interimResults = true;
       rec.continuous = false;
       rec.maxAlternatives = 1;
@@ -98,9 +127,11 @@ export function useSpeechRecognition() {
       let hadError = false;
 
       setInterimTranscript('');
+      isListeningRef.current = true;
       setIsListening(true);
 
       rec.onresult = (event: SpeechRecognitionEventLike) => {
+        if (suppressLifecycleRef.current.has(rec)) return;
         let interim = '';
         let finalStr = '';
 
@@ -132,7 +163,9 @@ export function useSpeechRecognition() {
       };
 
       rec.onerror = (event: SpeechRecognitionErrorLike) => {
+        if (suppressLifecycleRef.current.has(rec)) return;
         hadError = true;
+        isListeningRef.current = false;
         setIsListening(false);
         if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
           callbacks.onNoiseOrEmpty(
@@ -144,9 +177,11 @@ export function useSpeechRecognition() {
       };
 
       rec.onend = () => {
+        if (suppressLifecycleRef.current.has(rec)) return;
+        isListeningRef.current = false;
         setIsListening(false);
         if (!heardFinal && !hadError) {
-          if (latestInterim.length >= 3) {
+          if (latestInterim.length >= 2) {
             callbacks.onFinalTranscript(latestInterim);
           } else {
             callbacks.onNoiseOrEmpty('Too much noise, please repeat.');
@@ -155,18 +190,49 @@ export function useSpeechRecognition() {
       };
 
       try {
+        // Explicitly set exact BCP-47 locale immediately prior to starting capture
+        rec.lang = bcp47;
         rec.start();
       } catch {
+        isListeningRef.current = false;
         setIsListening(false);
         callbacks.onNoiseOrEmpty('Too much noise, please repeat.');
       }
     },
-    []
+    [abortCurrentSession]
+  );
+
+  // Syncrecognizer locale & seamlessly restart SpeechRecognition if user switches language mid-listen
+  useEffect(() => {
+    const prevLang = activeLangRef.current;
+    activeLangRef.current = normalizedActiveLang;
+    setRecognizerLocale(normalizedActiveLang);
+
+    if (prevLang !== normalizedActiveLang && isListeningRef.current && callbacksRef.current) {
+      bootSession(normalizedActiveLang, callbacksRef.current);
+    }
+  }, [normalizedActiveLang, bootSession]);
+
+  useEffect(() => {
+    return () => {
+      abortCurrentSession();
+    };
+  }, [abortCurrentSession]);
+
+  const startListening = useCallback(
+    (language: SpokenLanguageCode, callbacks: RecognitionCallbacks) => {
+      callbacksRef.current = callbacks;
+      const bcp47 = normalizeBcp47Locale(language || activeLangRef.current);
+      activeLangRef.current = bcp47;
+      bootSession(bcp47, callbacks);
+    },
+    [bootSession]
   );
 
   return {
     isSupported,
     isListening,
+    recognizerLocale,
     interimTranscript,
     setInterimTranscript,
     startListening,

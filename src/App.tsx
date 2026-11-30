@@ -75,6 +75,7 @@ export function App() {
         ) : overlayScreen === 'quick-setup' ? (
           <QuickSetupScreen
             profile={profile}
+            onSelectLanguage={setSpokenLanguage}
             onSaveAndContinue={(patch) => {
               updateProfile(patch);
               showConfirmationBanner('Business profile saved.', { speak: true });

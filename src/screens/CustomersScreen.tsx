@@ -130,12 +130,12 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({
           </button>
         </div>
 
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           {(
             [
               { key: 'all', label: `All (${customers.length})` },
-              { key: 'udhar', label: `Pending Balance (${udharCount})` },
-              { key: 'apartment', label: 'By Apartment' },
+              { key: 'udhar', label: `Due (${udharCount})` },
+              { key: 'apartment', label: 'Apartment' },
               { key: 'frequent', label: 'Frequent' },
             ] as Array<{ key: CustomerFilter; label: string }>
           ).map((item) => {
@@ -145,7 +145,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({
                 key={item.key}
                 type="button"
                 onClick={() => setFilter(item.key)}
-                className={`px-3.5 py-1.5 rounded-full text-[12px] font-medium shrink-0 border transition-colors ${
+                className={`px-3 py-1.5 rounded-full text-[12px] font-medium shrink-0 border transition-colors ${
                   active
                     ? 'bg-[#0D7377] text-white border-[#0D7377]'
                     : 'bg-white text-[#64748B] border-[#E6E4E0] hover:text-[#0F2942]'
