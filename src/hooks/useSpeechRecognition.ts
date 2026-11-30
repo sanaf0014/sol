@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { describeSpeechFailure, SpeechFailureInfo } from '../services/speechErrorMessages';
 import { SpokenLanguageCode } from '../types/sol';
 
 interface SpeechRecognitionResultItem {
@@ -32,7 +33,7 @@ type SpeechCtor = new () => BrowserSpeechRecognition;
 
 interface RecognitionCallbacks {
   onFinalTranscript: (transcript: string) => void;
-  onNoiseOrEmpty: (reason: string) => void;
+  onNoiseOrEmpty: (info: SpeechFailureInfo) => void;
 }
 
 const VALID_BCP47_LOCALES = new Set<SpokenLanguageCode>([
@@ -87,8 +88,7 @@ export function useSpeechRecognition(activeLanguage: SpokenLanguageCode = 'en-IN
   const stopListening = useCallback(() => {
     const current = recognitionRef.current;
     if (current) {
-      suppressLifecycleRef.current.add(current);
-      recognitionRef.current = null;
+      // Call stop() without suppressing lifecycle events so onresult/onend can deliver the final or interim transcript
       try {
         current.stop();
       } catch {
@@ -108,9 +108,7 @@ export function useSpeechRecognition(activeLanguage: SpokenLanguageCode = 'en-IN
       if (!Ctor) {
         isListeningRef.current = false;
         setIsListening(false);
-        callbacks.onNoiseOrEmpty(
-          'Live microphone capture is unavailable in this browser. Tap a Sample Voice Command chip below.'
-        );
+        callbacks.onNoiseOrEmpty(describeSpeechFailure('unsupported-browser', bcp47));
         return;
       }
 
@@ -155,7 +153,7 @@ export function useSpeechRecognition(activeLanguage: SpokenLanguageCode = 'en-IN
           const cleaned = finalStr.trim();
           setInterimTranscript(cleaned);
           if (cleaned.length < 2) {
-            callbacks.onNoiseOrEmpty('Too much noise, please repeat.');
+            callbacks.onNoiseOrEmpty(describeSpeechFailure('noise', bcp47));
           } else {
             callbacks.onFinalTranscript(cleaned);
           }
@@ -167,42 +165,50 @@ export function useSpeechRecognition(activeLanguage: SpokenLanguageCode = 'en-IN
         hadError = true;
         isListeningRef.current = false;
         setIsListening(false);
-        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
-          callbacks.onNoiseOrEmpty(
-            'Microphone access blocked. Allow mic permission or tap a Sample Voice Command below.'
-          );
-        } else if (event.error !== 'aborted') {
-          callbacks.onNoiseOrEmpty('Too much noise, please repeat.');
+        if (event.error !== 'aborted') {
+          callbacks.onNoiseOrEmpty(describeSpeechFailure(event.error, bcp47));
         }
       };
 
       rec.onend = () => {
         if (suppressLifecycleRef.current.has(rec)) return;
+        if (recognitionRef.current === rec) {
+          recognitionRef.current = null;
+        }
         isListeningRef.current = false;
         setIsListening(false);
         if (!heardFinal && !hadError) {
           if (latestInterim.length >= 2) {
             callbacks.onFinalTranscript(latestInterim);
           } else {
-            callbacks.onNoiseOrEmpty('Too much noise, please repeat.');
+            callbacks.onNoiseOrEmpty(describeSpeechFailure('no-speech', bcp47));
           }
         }
       };
 
       try {
+        // Cancel any active TTS playback before starting capture so Sol doesn't talk over the mic
+        try {
+          window.speechSynthesis?.cancel();
+        } catch {
+          // Ignore speechSynthesis unavailability
+        }
         // Explicitly set exact BCP-47 locale immediately prior to starting capture
         rec.lang = bcp47;
         rec.start();
       } catch {
+        if (recognitionRef.current === rec) {
+          recognitionRef.current = null;
+        }
         isListeningRef.current = false;
         setIsListening(false);
-        callbacks.onNoiseOrEmpty('Too much noise, please repeat.');
+        callbacks.onNoiseOrEmpty(describeSpeechFailure('start-failed', bcp47));
       }
     },
     [abortCurrentSession]
   );
 
-  // Syncrecognizer locale & seamlessly restart SpeechRecognition if user switches language mid-listen
+  // Sync recognizer locale & seamlessly restart SpeechRecognition if user switches language mid-listen
   useEffect(() => {
     const prevLang = activeLangRef.current;
     activeLangRef.current = normalizedActiveLang;

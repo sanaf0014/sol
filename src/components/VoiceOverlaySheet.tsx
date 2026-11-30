@@ -17,6 +17,7 @@ import {
   canCommitVoiceIntent,
   isSpokenConfirmPhrase,
 } from '../services/localVoiceParser';
+import { describeSpeechFailure, SpeechFailureInfo } from '../services/speechErrorMessages';
 import {
   BusinessProfile,
   Customer,
@@ -179,30 +180,44 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
   }, [isOpen]);
 
   const triggerNoiseError = useCallback(
-    (msg = 'Too much noise, please repeat.') => {
-      setNoiseAlert(msg);
-      setInterimTranscript('[Unintelligible street noise]');
+    (info: SpeechFailureInfo) => {
+      const bracketLabel =
+        info.kind === 'noise'
+          ? '[Unintelligible street noise]'
+          : info.kind === 'no-speech' || info.kind === 'empty'
+            ? '[No speech detected]'
+            : '[Live voice unavailable]';
+
+      setNoiseAlert(info.message);
+      setInterimTranscript(bracketLabel);
       setParsedResult({
         intent: 'CLARIFY',
         confidence: 0,
         source: 'local-parser',
-        rawTranscript: '[Unintelligible street noise]',
+        rawTranscript: bracketLabel,
         normalizedEnglishTranscript: '',
         phoneticFixes: [],
-        spokenReply: 'Too much noise, please repeat.',
+        spokenReply: info.message,
         needsClarification: true,
-        clarificationQuestion: 'Too much noise, please repeat.',
+        clarificationQuestion: info.message,
         missingFields: ['customerName', 'items', 'amount'],
         data: { items: [] },
       });
-      setFailedAttempts((prev) => {
-        const next = prev + 1;
-        if (next >= 2) {
-          setShowNumberPad(true);
-        }
-        return next;
-      });
-      onSpeakEnglish('Too much noise, please repeat.', true);
+
+      if (info.isEnvironmentIssue) {
+        setFailedAttempts(2);
+        setShowNumberPad(true);
+      } else {
+        setFailedAttempts((prev) => {
+          const next = prev + 1;
+          if (next >= 2) {
+            setShowNumberPad(true);
+          }
+          return next;
+        });
+      }
+
+      onSpeakEnglish(info.message, true);
     },
     [onSpeakEnglish, setInterimTranscript]
   );
@@ -217,8 +232,8 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
       onFinalTranscript: (transcript) => {
         void handleProcessTranscript(transcript);
       },
-      onNoiseOrEmpty: (reason) => {
-        triggerNoiseError(reason);
+      onNoiseOrEmpty: (info) => {
+        triggerNoiseError(info);
       },
     });
   };
@@ -678,7 +693,9 @@ export const VoiceOverlaySheet: React.FC<VoiceOverlaySheetProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() => triggerNoiseError('Too much noise, please repeat.')}
+                  onClick={() =>
+                    triggerNoiseError(describeSpeechFailure('noise', profile.defaultLanguage))
+                  }
                   className="text-[11px] font-medium px-2 py-0.5 rounded bg-white border border-[#E6E4E0] text-[#64748B] hover:text-[#0F2942]"
                 >
                   Street Noise ({failedAttempts}/2)
